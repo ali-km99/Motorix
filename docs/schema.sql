@@ -1,8 +1,9 @@
 -- ============================================================================
 -- Motorix — Schema Reference (SQL Server)  [التصميم المالي الجديد]
 -- مرجع مرئي فقط — التنفيذ الفعلي عبر EF Core Migrations.
--- 49 جدولاً: Identity / Dealer / Treasury / Documents / Operations / Accounting
---            / Marketplace / Billing
+-- 51 جدولاً: Identity / Dealer / Treasury / Documents / Operations / Accounting
+--            / Marketplace / Billing  — يعكس القرارات المعتمدة OD-1..OD-6
+-- التقييم: MWA موحد للنقد الأجنبي (CurrencyLots = سجل واردات)؛ سعر المعاملة عند الاعتراف للسيارات
 -- الدوال المالية: decimal(19,4) مبالغ، decimal(19,8) أسعار، decimal(9,6) نسب
 -- مطابق لـ docs/02-erd.md — أي اختلاف = خطأ يُبلَّغ.
 -- ============================================================================
@@ -207,6 +208,7 @@ CREATE TABLE Cashboxes (
     Type INT NOT NULL DEFAULT 0,                -- 0 Cash, 1 Bank
     IsActive BIT NOT NULL DEFAULT 1,
     CachedBalance DECIMAL(19,4) NOT NULL DEFAULT 0, -- cache فقط؛ الحقيقة = مجموع الحركات
+    MwaBookRate DECIMAL(19,8) NOT NULL DEFAULT 0,   -- cache فقط؛ الحقيقة = SUM(Lots.BookCost)/SUM(Lots.Units)
     CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
     UpdatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
     CONSTRAINT FK_Cashboxes_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id),
@@ -215,22 +217,24 @@ CREATE TABLE Cashboxes (
 CREATE INDEX IX_Cashboxes_Tenant ON Cashboxes (TenantId, CurrencyCode, IsActive);
 
 CREATE TABLE CurrencyLots (
+    -- سجل واردات العملة (OD-4): المصدر/التاريخ/السعر لكل دفقة — أساس MWA والتقرير النقدي الفعلي
     Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     TenantId BIGINT NOT NULL,
     CashboxId BIGINT NOT NULL,
     CurrencyCode NVARCHAR(3) NOT NULL,
-    SourceDocumentId BIGINT NOT NULL,           -- FK → FinancialDocuments (يُعلَّق أدناه)
+    SourceDocumentId BIGINT NOT NULL,           -- FK → FinancialDocuments
+    LotDate DATETIME2 NOT NULL,
     UnitsReceived DECIMAL(19,4) NOT NULL,
-    UnitsRemaining DECIMAL(19,4) NOT NULL,
-    BookRate DECIMAL(19,8) NOT NULL,            -- قيمة وظيفية لكل وحدة
-    BookValueTotal DECIMAL(19,4) NOT NULL,
+    EffectiveRate DECIMAL(19,8) NOT NULL,       -- السعر الفعلي للدفقة (وحدة وظيفية لكل وحدة)
+    BookCostFunctional DECIMAL(19,4) NOT NULL,  -- ما دُفع فعلاً (لا عمولة تُضاف — OD-1)
+    Notes NVARCHAR(500) NULL,
     CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
     CONSTRAINT FK_Lots_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id),
     CONSTRAINT FK_Lots_Cashboxes FOREIGN KEY (CashboxId) REFERENCES Cashboxes(Id),
     CONSTRAINT FK_Lots_Currency FOREIGN KEY (CurrencyCode) REFERENCES Currencies(Code),
-    CONSTRAINT CK_Lots_Units CHECK (UnitsReceived > 0 AND UnitsRemaining >= 0 AND UnitsRemaining <= UnitsReceived)
+    CONSTRAINT CK_Lots_Units CHECK (UnitsReceived > 0)
 );
-CREATE INDEX IX_Lots_Fifo ON CurrencyLots (TenantId, CashboxId, CurrencyCode, UnitsRemaining, Id);
+CREATE INDEX IX_Lots_Mwa ON CurrencyLots (TenantId, CashboxId, LotDate);
 
 CREATE TABLE CashboxEntries (
     Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
@@ -252,25 +256,8 @@ CREATE TABLE CashboxEntries (
 CREATE INDEX IX_CE_Balance ON CashboxEntries (TenantId, CashboxId, OccurredAt, SequenceNo);
 CREATE INDEX IX_CE_Document ON CashboxEntries (DocumentId);
 
-CREATE TABLE CashboxLotMovements (
-    Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    TenantId BIGINT NOT NULL,
-    EntryId BIGINT NOT NULL,
-    LotId BIGINT NOT NULL,
-    UnitsIn DECIMAL(19,4) NOT NULL DEFAULT 0,
-    UnitsOut DECIMAL(19,4) NOT NULL DEFAULT 0,
-    BookRate DECIMAL(19,8) NOT NULL,
-    BookValueIn DECIMAL(19,4) NOT NULL DEFAULT 0,
-    BookValueOut DECIMAL(19,4) NOT NULL DEFAULT 0,
-    CONSTRAINT FK_CLM_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id),
-    CONSTRAINT FK_CLM_Entries FOREIGN KEY (EntryId) REFERENCES CashboxEntries(Id),
-    CONSTRAINT FK_CLM_Lots FOREIGN KEY (LotId) REFERENCES CurrencyLots(Id),
-    CONSTRAINT CK_CLM_OneSide CHECK (
-        (UnitsIn >= 0 AND UnitsOut >= 0) AND NOT (UnitsIn > 0 AND UnitsOut > 0)
-    )
-);
-CREATE INDEX IX_CLM_Lot ON CashboxLotMovements (LotId);
-CREATE INDEX IX_CLM_Entry ON CashboxLotMovements (EntryId);
+-- (استُبعد CashboxLotMovements بعد اعتماد MWA — الاستهلاك بقيمة MWA لا يحتاج تتبع لوتات؛
+--  سجل اللوتات CurrencyLots يكفي للتتبع والتقارير — OD-4)
 
 -- ── المستندات المالية والمشتريات والتكاليف ────────────────────────────────
 
@@ -301,6 +288,7 @@ CREATE TABLE FinancialDocuments (
         -- 10 AllocationAdjustment, 11 CogsAdjustment, 12 ManualJournal, 13 Revaluation
     DocNumber NVARCHAR(50) NOT NULL,
     DocDate DATETIME2 NOT NULL,
+    DueDate DATETIME2 NULL,                     -- أساس بيانات Aging (OD-5)
     Status INT NOT NULL DEFAULT 0,              -- 0 Draft, 1 Posted, 2 Reversed, 3 Replaced
     CurrencyCode NVARCHAR(3) NOT NULL,
     OriginalAmount DECIMAL(19,4) NOT NULL,
@@ -308,6 +296,7 @@ CREATE TABLE FinancialDocuments (
     FunctionalAmount DECIMAL(19,4) NOT NULL,
     SupplierId BIGINT NULL,
     CustomerId BIGINT NULL,
+    AccountingPeriodId BIGINT NULL,             -- الفترة المحاسبية (تُثبت عند الترحيل) — OD-2/OD-3
     ReversalOfId BIGINT NULL,                   -- ذاتي: مستند العكس
     ReplacedById BIGINT NULL,                   -- ذاتي: المستند البديل
     CorrectionReason NVARCHAR(1000) NULL,
@@ -355,6 +344,7 @@ CREATE TABLE PaymentApplications (
     TenantId BIGINT NOT NULL,
     PaymentDocumentId BIGINT NOT NULL,          -- مستند Payment (DocType 7)
     TargetDocumentId BIGINT NOT NULL,           -- مستند التزام أو بيع
+    TargetInstallmentId BIGINT NULL,            -- إسناد لقسط بعينه (OD-5) — FK لاحقاً
     AppliedOriginal DECIMAL(19,4) NOT NULL,
     AppliedFunctional DECIMAL(19,4) NOT NULL,
     Notes NVARCHAR(500) NULL,
@@ -483,6 +473,26 @@ CREATE TABLE SaleDetails (
 );
 CREATE UNIQUE INDEX IX_SD_Car ON SaleDetails (CarId);
 
+CREATE TABLE InstallmentSchedules (
+    -- أقساط (OD-5): تواريخ الاستحقاق والدفعات المُسنَدة — أساس Aging مستقبلاً
+    Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    TenantId BIGINT NOT NULL,
+    TargetDocumentId BIGINT NOT NULL,           -- بيع أو شراء
+    LineNo INT NOT NULL,
+    DueDate DATETIME2 NOT NULL,
+    OriginalAmount DECIMAL(19,4) NOT NULL,
+    FunctionalAmount DECIMAL(19,4) NOT NULL,
+    Notes NVARCHAR(500) NULL,
+    CONSTRAINT FK_IS_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id),
+    CONSTRAINT FK_IS_Doc FOREIGN KEY (TargetDocumentId) REFERENCES FinancialDocuments(Id),
+    CONSTRAINT CK_IS_Amount CHECK (OriginalAmount > 0 AND FunctionalAmount > 0)
+);
+CREATE INDEX IX_IS_Target ON InstallmentSchedules (TargetDocumentId, DueDate);
+
+-- إسناد الدفعات للأقساط (OD-5)
+ALTER TABLE PaymentApplications ADD CONSTRAINT FK_PA_Installment
+    FOREIGN KEY (TargetInstallmentId) REFERENCES InstallmentSchedules(Id);
+
 CREATE TABLE ExchangeDealDetails (
     DealDocumentId BIGINT NOT NULL PRIMARY KEY, -- FK → FinancialDocuments (DocType 6)
     TenantId BIGINT NOT NULL,
@@ -492,7 +502,8 @@ CREATE TABLE ExchangeDealDetails (
     ReferenceRate DECIMAL(19,8) NULL,
     CommissionAmount DECIMAL(19,4) NOT NULL DEFAULT 0,
     CommissionCurrencyCode NVARCHAR(3) NULL,
-    CommissionTreatment INT NOT NULL DEFAULT 0, -- 0 Expense, 1 CapitalizeIntoLot
+    CommissionTreatment INT NOT NULL DEFAULT 0, -- 0 Expense (افتراضي), 1 CapitalizeToVehicles (استثناء — OD-1)
+    CapitalizeJustification NVARCHAR(1000) NULL, -- إلزامي عند الترأيس (OD-1)
     CommissionPaymentMethod INT NOT NULL DEFAULT 0, -- 0 IncludedInPaidAmount, 1 SeparatePayment, 2 DeductedFromReceived
     CounterpartyName NVARCHAR(200) NULL,
     CounterpartyContact NVARCHAR(200) NULL,
@@ -588,6 +599,40 @@ CREATE TABLE JournalLines (
 CREATE INDEX IX_JL_Entry ON JournalLines (EntryId, LineNo);
 CREATE INDEX IX_JL_Account ON JournalLines (TenantId, AccountId);
 CREATE INDEX IX_JL_Car ON JournalLines (CarId);
+
+CREATE TABLE AccountingPeriods (
+    -- فترات محاسبية (OD-2/OD-3): الترحيل في فترة مفتوحة + لا إقفال مزدوج
+    Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    TenantId BIGINT NOT NULL,
+    PeriodKey NVARCHAR(7) NOT NULL,             -- مثل '2026-12'
+    StartDate DATE NOT NULL,
+    EndDate DATE NOT NULL,
+    Status INT NOT NULL DEFAULT 0,              -- 0 Open, 1 Closed
+    ClosedAt DATETIME2 NULL,
+    ClosedByUserId BIGINT NULL,
+    RevaluationDocumentId BIGINT NULL,          -- قيد إعادة التقييم عند الإقفال (OD-2)
+    CONSTRAINT FK_AP_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id),
+    CONSTRAINT FK_AP_Reval FOREIGN KEY (RevaluationDocumentId) REFERENCES FinancialDocuments(Id),
+    CONSTRAINT CK_AP_Status CHECK (Status IN (0, 1))
+);
+CREATE UNIQUE INDEX IX_AP_Period ON AccountingPeriods (TenantId, PeriodKey);
+
+ALTER TABLE FinancialDocuments ADD CONSTRAINT FK_FD_Period
+    FOREIGN KEY (AccountingPeriodId) REFERENCES AccountingPeriods(Id);
+
+CREATE TABLE DocumentAttachments (
+    -- مستند مؤيد (OD-3): إرفاق إلزامي لتعديلات ما بعد البيع
+    Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    TenantId BIGINT NOT NULL,
+    DocumentId BIGINT NOT NULL,
+    FileUrl NVARCHAR(1000) NOT NULL,
+    Description NVARCHAR(500) NULL,
+    UploadedByUserId BIGINT NOT NULL,
+    CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT FK_DA_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id),
+    CONSTRAINT FK_DA_Doc FOREIGN KEY (DocumentId) REFERENCES FinancialDocuments(Id)
+);
+CREATE INDEX IX_DA_Doc ON DocumentAttachments (DocumentId);
 
 CREATE TABLE IdempotencyKeys (
     Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
@@ -801,6 +846,17 @@ CREATE INDEX IX_SPay_Invoice ON SubscriptionPayments (InvoiceId);
 --                SUM(CASE WHEN IsReversed = 0 AND ComponentClass = 5
 --                         THEN FunctionalAmount ELSE 0 END) AS PostSaleAdjustments
 --   FROM VehicleCostComponents GROUP BY CarId;
+
+-- CREATE VIEW v_CarCashCost AS   -- التكلفة النقدية الفعلية (OD-4): من CurrencyLots + ExchangeDealAllocations
+--   ... (تقرير التخصيصات بأسعار الدفعات الفعلية + MWA عند عدم التخصيص)
+
+-- CREATE VIEW v_FxExposure AS    -- الأرصدة الأجنبية (نقد + التزامات/مطلوبات) بقيمها الدفترية — نطاق إعادة التقييم (OD-2)
+
+-- CREATE VIEW v_CustomerBalances AS
+--   SELECT CustomerId,
+--          SUM(CASE WHEN DocType = 5 AND Status = 1 THEN FunctionalAmount ELSE 0 END) AS TotalSales,
+--          SUM(CASE WHEN DocType = 7 AND Status = 1 THEN FunctionalAmount ELSE 0 END) AS TotalPaid
+--   FROM FinancialDocuments WHERE CustomerId IS NOT NULL GROUP BY CustomerId;
 
 -- CREATE VIEW v_CashboxBalances AS
 --   SELECT CashboxId, SUM(CASE WHEN Direction = 1 THEN Amount ELSE -Amount END) AS Balance
