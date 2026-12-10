@@ -12,7 +12,7 @@
 | الملف | الوصف |
 |-------|-------|
 | [docs/01-project-plan.md](docs/01-project-plan.md) | خطة المشروع: الرؤية والنطاق (بما فيه الوحدة المالية) |
-| [docs/02-erd.md](docs/02-erd.md) | ERD احترافي: **51 جدولاً** — مخططات Mermaid + قاموس البيانات + قواعد العمل المالية |
+| [docs/02-erd.md](docs/02-erd.md) | ERD احترافي: **55 جدولاً** — مخططات Mermaid + قاموس البيانات + قواعد العمل المالية |
 | [docs/03-implementation-phases.md](docs/03-implementation-phases.md) | خطة التنفيذ: **18 مرحلة (0–17)** ببوابات اختبارات محاسبية |
 | [docs/04-architecture-and-stack.md](docs/04-architecture-and-stack.md) | المعمارية والتقنيات والنشر (Modular Monolith + وحدة Finance) |
 | [docs/05-fixes-vs-legacy.md](docs/05-fixes-vs-legacy.md) | إصلاحات النسخة القديمة (B1–B15 + GAPs) |
@@ -21,9 +21,9 @@
 | [docs/08-scenario-validation.md](docs/08-scenario-validation.md) | 42 سيناريو مالياً بالتحقق المحاسبي (Deliverable F) |
 | [docs/09-change-report.md](docs/09-change-report.md) | تقرير التغيير النهائي (Deliverable G) |
 | [docs/10-financial-api-contract.md](docs/10-financial-api-contract.md) | عقد API مالي مبدئي (OD-6) |
-| [docs/schema.sql](docs/schema.sql) | DDL مرجعي كامل (SQL Server — 51 جدولاً) |
+| [docs/schema.sql](docs/schema.sql) | DDL مرجعي كامل (SQL Server — 55 جدولاً) |
 
-**الحالة:** التصميم المالي مكتمل وقرارات OD-1…OD-6 معتمدة ومُدمجة — بانتظار قرار OD-7 ثم تبدأ المرحلة 0.
+**الحالة:** التصميم المالي مكتمل وكل القرارات OD-1…OD-7 معتمدة ومُدمجة — بانتظار إقرار نقطتين (P-1/P-2 في 07 §14) ثم تبدأ المرحلة 0.
 
 ---
 

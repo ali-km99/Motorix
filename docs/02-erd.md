@@ -1,6 +1,6 @@
 # 02 — تصميم قاعدة البيانات (ERD)
 
-> **القاعدة:** SQL Server — **51 جدولاً** في 6 مجموعات وظيفية.
+> **القاعدة:** SQL Server — **55 جدولاً** في 6 مجموعات وظيفية.
 > **المرجع التنفيذي:** [schema.sql](schema.sql) (DDL كامل) — الاثنان متطابقان؛ أي اختلاف = خطأ يُبلَّغ.
 > **القرارات المالية:** [07-financial-architecture.md](07-financial-architecture.md) — **OD-1…OD-6 معتمدة** (10 ديسمبر 2026).
 > **عقد API المالي المبدئي:** [10-financial-api-contract.md](10-financial-api-contract.md).
@@ -73,9 +73,9 @@ erDiagram
 | الهوية والعزل | Tenants, Users, Permissions, UserPermissions, VerificationCodes | §3 |
 | بيانات المعرض | CarStatuses, Cars, CarImages, Features, CarFeatureAssignments, Customers | §4 |
 | الخزائن والصرافة | Currencies, FxRates, Cashboxes, CashboxEntries, CurrencyLots, ExchangeDealDetails, ExchangeDealAllocations | §5 |
-| المستندات والتكاليف | FinancialDocuments, Suppliers, PurchaseLines, PaymentApplications, CostAllocations, VehicleCostComponents | §6 |
+| المستندات والتكاليف | FinancialDocuments, Suppliers, PurchaseLines, PaymentApplications, CostAllocations, VehicleCostComponents, LoanDetails | §6 |
 | التشغيل المالي | MaintenanceCenters, MaintenanceCenterPhones, MaintenanceDetails, ExpenseCategories, ExpenseDetails, SaleDetails, InstallmentSchedules | §7 |
-| المحاسبة والرقابة | ChartOfAccounts, JournalEntries, JournalLines, AccountingPeriods, DocumentAttachments, IdempotencyKeys, DocumentCounters | §8 |
+| المحاسبة والرقابة | ChartOfAccounts, JournalEntries, JournalLines, AccountingPeriods, DocumentAttachments, FxRevaluationRuns, FxRevaluationRates, FxRevaluationLines, IdempotencyKeys, DocumentCounters | §8 |
 | السوق والثقة | PublicShares, ShareViews, DealerVerifications, VerificationDocuments, DealerReviews, ListingReports, MarketplaceEvents | §9 |
 | المنصة والفوترة | SubscriptionPlans, SubscriptionFeatures, PlanFeatures, TenantSubscriptions, SubscriptionInvoices, SubscriptionPayments | §10 |
 
@@ -155,7 +155,7 @@ erDiagram
     CARS ||--o{ VEHICLE_COST_COMPONENTS : "accumulates"
 ```
 
-**FinancialDocuments** — رأس موحد (`DocType`): `PurchaseInvoice=1, CostDocument=2, MaintenanceOrder=3, Expense=4, Sale=5, ExchangeDeal=6, Payment=7, Transfer=8, OpeningBalance=9, AllocationAdjustment=10, CogsAdjustment=11, ManualJournal=12, Revaluation=13`.
+**FinancialDocuments** — رأس موحد (`DocType`): `PurchaseInvoice=1, CostDocument=2, MaintenanceOrder=3, Expense=4, Sale=5, ExchangeDeal=6, Payment=7, Transfer=8, OpeningBalance=9, AllocationAdjustment=10, CogsAdjustment=11, ManualJournal=12, Revaluation=13, Loan=14` (قروض/التزامات نقدية أخرى — نطاق أدنى OD-7).
 الأعمدة: `TenantId, DocType, DocNumber (فريد لكل Tenant+Type), DocDate, DueDate? (أساس بيانات Aging — OD-5), Status, CurrencyCode, OriginalAmount, RecognitionRate (19,8 — سعر المعاملة عند الاعتراف), FunctionalAmount, SupplierId?, CustomerId?, AccountingPeriodId? (الفترة المستهدفة — تُثبت عند الترحيل), ReversalOfId?, ReplacedById?, CorrectionReason?, IdempotencyKey? (فريد), Notes, CreatedByUserId, PostedByUserId, PostedAt, RowVersion`.
 **Suppliers** — موردون: `Name, Country?, DefaultCurrencyCode, Contact*, Notes, IsActive`.
 **PurchaseLines** — سطر شراء لكل سيارة: `PurchaseDocumentId, CarId, Description?, OriginalAmount, RecognitionRate, FunctionalAmount`.
@@ -163,6 +163,7 @@ erDiagram
 **CostAllocations** — توزيع مستند تكلفة: `CostDocumentId, AllocationDocumentId (الأصلي أو Adjustment), CarId, OriginalAmount (سالب في التعديلات), FunctionalAmount, Method ∈ {Manual, Equal, ByPurchaseValue, ByCount, ByWeight, ByVolume, ByRatio}, RatioValue?, ReversalOfId?, Notes`.
 **VehicleCostComponents** — **دفتر تكلفة السيارة (مصدر الحقيقة)**: `CarId, ComponentClass ∈ {PurchaseBase, AllocatedCost, CapitalizedMaintenance, CapitalizedCommission, CreditNote, PostSaleAdjustment, ManualAdjustment}, SourceDocumentId, CurrencyCode, OriginalAmount, RecognitionRate, FunctionalAmount, RecognizedAt, IsPostSale, IsReversed, ReversalOfComponentId?`.
 `LandedCost = Σ FunctionalAmount (غير المعكوسة، ما عدا PostSaleAdjustment)` — **بسعر المعاملة عند الاعتراف** (لا MWA ولا قيمة لوت — OD-4).
+**LoanDetails** (1:1 مع مستند `Loan` — نطاق أدنى OD-7): `CounterpartyName, CounterpartyContact?, LoanType ∈ {Loan, OtherMonetaryObligation}, StartDate, MaturityDate?, Notes` — التسديد عبر `PaymentApplications`؛ الرصيد المفتوح **بند نقدي يُعاد تقييمه**.
 
 ---
 
@@ -197,12 +198,18 @@ erDiagram
     CHART_OF_ACCOUNTS ||--o{ JOURNAL_LINES : "account"
     ACCOUNTING_PERIODS ||--o{ FINANCIAL_DOCUMENTS : "stamps"
     FINANCIAL_DOCUMENTS ||--o{ DOCUMENT_ATTACHMENTS : "evidence"
+    ACCOUNTING_PERIODS ||--o{ FX_REVALUATION_RUNS : "revalues"
+    FX_REVALUATION_RUNS ||--o{ FX_REVALUATION_RATES : "closing-rates"
+    FX_REVALUATION_RUNS ||--o{ FX_REVALUATION_LINES : "results"
 ```
 
 **ChartOfAccounts** — دليل مبسط لكل Tenant (قالب مزروع): أصول/خصوم/حقوق/إيرادات/مصروفات + فروقات عملة محققة/غير محققة. الأبعاد (خزينة/مورد/عميل/سيارة) على الأسطر.
 **JournalEntries / JournalLines** — قيود مولَّدة متوازنة لكل ترحيل (`ΣDebit = ΣCredit`)؛ أسطر بأبعاد تحليلية؛ غير قابلة للتعديل.
 **AccountingPeriods** — (OD-2/OD-3): `TenantId, PeriodKey (مثل '2026-12'), StartDate, EndDate, Status ∈ {Open, Closed}, ClosedAt, ClosedByUserId, RevaluationDocumentId?` — UNIQUE(TenantId, PeriodKey)؛ الإقفال يقفل الترحيل؛ **لا إقفال مزدوج**؛ `RevaluationDocumentId` يربط قيد إعادة التقييم عند الإقفال.
 **DocumentAttachments** — مستند مؤيد (OD-3): `DocumentId, FileUrl, Description, UploadedByUserId, CreatedAt`.
+**FxRevaluationRuns** — عملية إعادة تقييم (OD-2/OD-7): `TenantId, AccountingPeriodId, ClosingDate, Status ∈ {Preview, Posted, Reversed}, DocumentId? (قيد Revaluation المرتبط), ReversalOfRunId?, ReplacedByRunId?, CreatedByUserId, PostedAt, Notes` — UNIQUE Posted لكل فترة (منع التكرار).
+**FxRevaluationRates** — أسعار الإقفال لكل عملة في العملية: `RunId, CurrencyCode, ClosingRate (19,8)` — UNIQUE(RunId, CurrencyCode).
+**FxRevaluationLines** — **سجل النتائج الكامل**: `RunId, ItemType ∈ {Cashbox, Receivable, Payable, Loan, Other}, ItemReferenceId (خزينة/مستند), CurrencyCode, ForeignUnits, BookRate, BookValueFunctional, ClosingRate, RevaluedValueFunctional, DifferenceFunctional, Memo`.
 **IdempotencyKeys** — منع تكرار الطلبات.
 **DocumentCounters** — `(TenantId, DocType)` → `NextNumber`.
 
@@ -243,7 +250,9 @@ erDiagram
 - **BR-R6 (OD-3):** تعديل ما بعد البيع (`CogsAdjustment`) يتطلب **ستة**: سبب + مرفق مؤيد + صلاحية `CogsAdjust` + حفظ القيم الأصلية + فترة مفتوحة + Audit Trail.
 - **BR-P1 (OD-2):** كل ترحيل يُسجل في فترة مفتوحة؛ فترة مغلقة = رفض.
 - **BR-P2 (OD-2):** لا إقفال مزدوج لنفس الفترة (قيد فريد + حالة).
-- **BR-P3 (OD-2):** إعادة التقييم عند الإقفال (معاينة ← ترحيل) على الأرصدة النقدية/النقودية الأجنبية فقط — **المخزون لا يُعاد تقييمه**؛ غياب التنفيذ = إفصاح صريح بنقص اكتمال القوائم.
+- **BR-P3 (OD-2/OD-7):** إعادة التقييم تشمل **كل البنود النقدية (أصول والتزامات) بالعملات الأجنبية**: خزائن + AR + AP مفتوحة (شراء/شحن/جمارك/مصروفات) + قروض/التزامات نقدية — وفق تصنيف IAS 21. **البنود غير النقدية لا تُعاد تقييم**: مخزون السيارات والدفعات المقدمة مقابل سيارات/خدمات. **المثال الإلزامي (SC-50):** التزام شراء سيارة 20,000,000 KRW غير مسدد ← يُعاد تقييم الالتزام نهاية الفترة، وتبقى تكلفة السيارة التاريخية دون تغيير.
+- **BR-P4 (OD-7):** كل عملية إعادة تقييم تُوثق بسجل كامل (Run + Rates لكل عملة + Line لكل بند) + معاينة قبل الترحيل + قيود متوازنة + **منع تكرار التقييم للفترة نفسها**؛ التصحيح بعكس/إعادة إصدار وفق قواعد الفترات.
+- **BR-P5 (OD-7):** فروقات إعادة التقييم تُسجَّل في أرباح/خسائر فروقات العملة (IAS 21) — الاستثناءات المحاسبية (IAS 23/التوحطات) موثقة كملاحظات غير منفذة في الإصدار الأول (النقطة P-1).
 
 ### 9.5 قواعد العملاء والأقساط (OD-5)
 - **BR-D1:** رصيد العميل المستحق = مجموع بيعه المُرحَّل − مجموع إسندات تحصيلاته — مشتق لا مخزن.
@@ -271,6 +280,9 @@ erDiagram
 | VehicleCostComponents | INDEX (CarId, IsReversed, ComponentClass) | LandedCost |
 | JournalEntries | UNIQUE (TenantId, EntryNumber); INDEX (DocumentId) | ترحيل 1:1 |
 | AccountingPeriods | UNIQUE (TenantId, PeriodKey)؛ CHECK (Status IN (0,1)) | منع الإقفال المزدوج |
+| FxRevaluationRuns | UNIQUE Posted لكل (AccountingPeriodId)؛ INDEX (Status) | منع تكرار التقييم |
+| FxRevaluationRates | UNIQUE (RunId, CurrencyCode) | سعر إقفال واحد لكل عملة |
+| FxRevaluationLines | INDEX (RunId), (ItemReferenceId) | سجل النتائج + التتبع |
 | InstallmentSchedules | INDEX (TargetDocumentId, DueDate) | Aging مستقبلي |
 | DocumentAttachments | INDEX (DocumentId) | المرفقات المؤيدة |
 | SaleDetails | UNIQUE (CarId) | بيع واحد للسيارة |

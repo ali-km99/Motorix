@@ -1,7 +1,7 @@
 -- ============================================================================
 -- Motorix — Schema Reference (SQL Server)  [التصميم المالي الجديد]
 -- مرجع مرئي فقط — التنفيذ الفعلي عبر EF Core Migrations.
--- 51 جدولاً: Identity / Dealer / Treasury / Documents / Operations / Accounting
+-- 55 جدولاً: Identity / Dealer / Treasury / Documents / Operations / Accounting
 --            / Marketplace / Billing  — يعكس القرارات المعتمدة OD-1..OD-6
 -- التقييم: MWA موحد للنقد الأجنبي (CurrencyLots = سجل واردات)؛ سعر المعاملة عند الاعتراف للسيارات
 -- الدوال المالية: decimal(19,4) مبالغ، decimal(19,8) أسعار، decimal(9,6) نسب
@@ -285,7 +285,8 @@ CREATE TABLE FinancialDocuments (
     DocType INT NOT NULL,
         -- 1 PurchaseInvoice, 2 CostDocument, 3 MaintenanceOrder, 4 Expense,
         -- 5 Sale, 6 ExchangeDeal, 7 Payment, 8 Transfer, 9 OpeningBalance,
-        -- 10 AllocationAdjustment, 11 CogsAdjustment, 12 ManualJournal, 13 Revaluation
+        -- 10 AllocationAdjustment, 11 CogsAdjustment, 12 ManualJournal, 13 Revaluation,
+        -- 14 Loan (قروض/التزامات نقدية أخرى — نطاق أدنى OD-7)
     DocNumber NVARCHAR(50) NOT NULL,
     DocDate DATETIME2 NOT NULL,
     DueDate DATETIME2 NULL,                     -- أساس بيانات Aging (OD-5)
@@ -404,6 +405,21 @@ CREATE TABLE VehicleCostComponents (
 );
 CREATE INDEX IX_VC_CarCost ON VehicleCostComponents (CarId, IsReversed, ComponentClass);
 CREATE INDEX IX_VC_Doc ON VehicleCostComponents (SourceDocumentId);
+
+CREATE TABLE LoanDetails (
+    -- قروض/التزامات نقدية أخرى (نطاق أدنى OD-7) — الرصيد المفتوح بند نقدي يُعاد تقييمه
+    LoanDocumentId BIGINT NOT NULL PRIMARY KEY, -- FK → FinancialDocuments (DocType 14)
+    TenantId BIGINT NOT NULL,
+    CounterpartyName NVARCHAR(200) NOT NULL,
+    CounterpartyContact NVARCHAR(200) NULL,
+    LoanType INT NOT NULL DEFAULT 0,            -- 0 Loan, 1 OtherMonetaryObligation
+    StartDate DATETIME2 NOT NULL,
+    MaturityDate DATETIME2 NULL,
+    Notes NVARCHAR(MAX) NULL,
+    CONSTRAINT FK_LD_Doc FOREIGN KEY (LoanDocumentId) REFERENCES FinancialDocuments(Id),
+    CONSTRAINT FK_LD_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id)
+);
+CREATE INDEX IX_LD_Tenant ON LoanDetails (TenantId, LoanType);
 
 -- ── التشغيل المالي: صيانة / مصروفات / مبيعات ──────────────────────────────
 
@@ -633,6 +649,62 @@ CREATE TABLE DocumentAttachments (
     CONSTRAINT FK_DA_Doc FOREIGN KEY (DocumentId) REFERENCES FinancialDocuments(Id)
 );
 CREATE INDEX IX_DA_Doc ON DocumentAttachments (DocumentId);
+
+CREATE TABLE FxRevaluationRuns (
+    -- عملية إعادة تقييم (OD-2/OD-7): معاينة ← ترحيل ← عكس/إعادة إصدار — منع تكرار الفترة
+    Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    TenantId BIGINT NOT NULL,
+    AccountingPeriodId BIGINT NOT NULL,
+    ClosingDate DATE NOT NULL,
+    Status INT NOT NULL DEFAULT 0,              -- 0 Preview, 1 Posted, 2 Reversed
+    DocumentId BIGINT NULL,                     -- قيد Revaluation المرتبط (DocType 13)
+    ReversalOfRunId BIGINT NULL,
+    ReplacedByRunId BIGINT NULL,
+    Notes NVARCHAR(1000) NULL,
+    CreatedByUserId BIGINT NOT NULL,
+    PostedAt DATETIME2 NULL,
+    CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT FK_FR_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id),
+    CONSTRAINT FK_FR_Period FOREIGN KEY (AccountingPeriodId) REFERENCES AccountingPeriods(Id),
+    CONSTRAINT FK_FR_Doc FOREIGN KEY (DocumentId) REFERENCES FinancialDocuments(Id),
+    CONSTRAINT FK_FR_Reversal FOREIGN KEY (ReversalOfRunId) REFERENCES FxRevaluationRuns(Id),
+    CONSTRAINT FK_FR_Replaced FOREIGN KEY (ReplacedByRunId) REFERENCES FxRevaluationRuns(Id),
+    CONSTRAINT CK_FR_Status CHECK (Status IN (0, 1, 2))
+);
+CREATE UNIQUE INDEX IX_FR_PeriodPosted ON FxRevaluationRuns (AccountingPeriodId) WHERE Status = 1;
+CREATE INDEX IX_FR_Tenant ON FxRevaluationRuns (TenantId, ClosingDate);
+
+CREATE TABLE FxRevaluationRates (
+    Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    RunId BIGINT NOT NULL,
+    CurrencyCode NVARCHAR(3) NOT NULL,
+    ClosingRate DECIMAL(19,8) NOT NULL,
+    CONSTRAINT FK_FRR_Run FOREIGN KEY (RunId) REFERENCES FxRevaluationRuns(Id) ON DELETE CASCADE,
+    CONSTRAINT FK_FRR_Currency FOREIGN KEY (CurrencyCode) REFERENCES Currencies(Code)
+);
+CREATE UNIQUE INDEX IX_FRR_RunCcy ON FxRevaluationRates (RunId, CurrencyCode);
+
+CREATE TABLE FxRevaluationLines (
+    -- سجل نتائج إعادة التقييم الكامل (OD-7): سطر لكل بند نقدي مؤهل
+    Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    RunId BIGINT NOT NULL,
+    TenantId BIGINT NOT NULL,
+    ItemType INT NOT NULL,                      -- 0 Cashbox, 1 Receivable, 2 Payable, 3 Loan, 4 Other
+    ItemReferenceId BIGINT NOT NULL,            -- CashboxId أو FinancialDocuments.Id
+    CurrencyCode NVARCHAR(3) NOT NULL,
+    ForeignUnits DECIMAL(19,4) NOT NULL,
+    BookRate DECIMAL(19,8) NOT NULL,
+    BookValueFunctional DECIMAL(19,4) NOT NULL,
+    ClosingRate DECIMAL(19,8) NOT NULL,
+    RevaluedValueFunctional DECIMAL(19,4) NOT NULL,
+    DifferenceFunctional DECIMAL(19,4) NOT NULL, -- ± — إلى فروقات العملة (P&L)
+    Memo NVARCHAR(500) NULL,
+    CONSTRAINT FK_FRL_Run FOREIGN KEY (RunId) REFERENCES FxRevaluationRuns(Id) ON DELETE CASCADE,
+    CONSTRAINT FK_FRL_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id),
+    CONSTRAINT FK_FRL_Currency FOREIGN KEY (CurrencyCode) REFERENCES Currencies(Code)
+);
+CREATE INDEX IX_FRL_Run ON FxRevaluationLines (RunId);
+CREATE INDEX IX_FRL_Item ON FxRevaluationLines (ItemType, ItemReferenceId);
 
 CREATE TABLE IdempotencyKeys (
     Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
