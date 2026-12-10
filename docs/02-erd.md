@@ -1,7 +1,8 @@
 # 02 — تصميم قاعدة البيانات (ERD)
 
-> **القاعدة:** SQL Server — **32 جدولاً** في 4 وحدات.
-> **المرجع التنفيذي:** [schema.sql](schema.sql) (DDL كامل) + كيانات EF Core في الكود.
+> **القاعدة:** SQL Server — **49 جدولاً** في 6 مجموعات وظيفية.
+> **المرجع التنفيذي:** [schema.sql](schema.sql) (DDL كامل) — الاثنان متطابقان؛ أي اختلاف = خطأ يُبلَّغ.
+> **القرارات المالية والمبررات:** [07-financial-architecture.md](07-financial-architecture.md).
 > **المخططات أدناه بصيغة Mermaid** (تُعرض تلقائياً في GitHub).
 
 ---
@@ -10,16 +11,19 @@
 
 | المبدأ | القرار |
 |---------|--------|
-| التسمية | جداول PascalCase جمع (مثل `Cars`)، أعمدة PascalCase مطابقة لخصائص C# (مثل `TenantId`) — تقليل الاحتكاك مع EF Core |
-| المفتاح الأساسي | `Id` من نوع `bigint` (Identity) في كل جدول |
-| المفتاح الأجنبي | `{Entity}Id` (مثل `CarId`, `TenantId`) |
-| التدقيق | `CreatedAt` + `UpdatedAt` في كل جدول؛ `CreatedByUserId` حيث يلزم |
-| الحذف الناعم | `IsDeleted` + `DeletedAt` للسيارات والمصروفات فقط (باقي الكيانات حذف فعلي أو ممنوع) |
-| الأموال | `decimal(18,2)` — لا `float` أبداً؛ العملة ضمنية LYD (لا حقل عملة في كيانات المعرض) |
-| التواريخ | `datetime2` بتوقيت UTC؛ العرض محلياً في الفرونت |
-| العزل | كل جدول معرض يحمل `TenantId` + فهرس مركب `(TenantId, …)` + Global Query Filter |
-| الحالات | Enums رقمية في DB (تُسلسل كأرقام) + ثوابت نصية للحالات التشغيلية (انظر §5) |
-| الميزات | فصل تسمية صارم: `Features` (ميزات السيارة) ≠ `SubscriptionFeatures` (ميزات الاشتراك) — إصلاح ازدواج النسخة القديمة |
+| التسمية | جداول PascalCase جمع، أعمدة PascalCase مطابقة لخصائص C# (EF Core) |
+| المفتاح الأساسي | `Id` من نوع `bigint` (Identity)، أو PK مركب حيث يلزم (PlanFeatures…) |
+| المفتاح الأجنبي | `{Entity}Id` + FK حقيقي في SQL (ليست أسماء نصية) |
+| التدقيق | `CreatedAt` (+ `UpdatedAt` حيث يُعدَّل) + `CreatedByUserId`/`PostedByUserId` على المستندات المالية |
+| **الحذف** | **ممنوع على السجلات المالية** (تصحيح بعكس/بديل فقط)؛ حذف ناعم `IsDeleted` للسيارات/المصروفات غير المرحَّلة؛ CRUD عادي للبيانات المرجعية |
+| **الأموال** | `decimal(19,4)` للمبالغ، `decimal(19,8)` للأسعار، `decimal(9,6)` للنسب — **لا float/double أبداً**، **لا عملة ضمنية**: كل مبلغ يرافقه `CurrencyCode` + `RecognitionRate` حيث يلزم |
+| الدقة | محسوبة في C# بـ `decimal` + `AwayFromZero`؛ لا أعمدة محسوبة ضربية في SQL (تفصيل: 07 §10) |
+| التواريخ | `datetime2` بتوقيت UTC؛ العرض محلياً |
+| **العزل** | `TenantId NOT NULL` في كل جدول معرض/مال + فهرس مركب `(TenantId, …)` + Global Query Filter — ولا يُقبل TenantId من العميل |
+| **دورة المستندات** | `Status ∈ {Draft, Posted, Reversed, Replaced}` + `ReversalOfId`/`ReplacedById` + `CorrectionReason` + `IdempotencyKey` |
+| **مصادر الحقيقة** | نقد ← `CashboxEntries`؛ تكلفة سيارة ← `VehicleCostComponents`؛ التزامات ← مستندات − إسندات؛ محاسبة ← `JournalLines` (مولَّد) — لا نسخ متعارضة (07 §9.2) |
+| الميزات | فصل صارم: `Features` (سيارة) ≠ `SubscriptionFeatures` (اشتراك) |
+| العقود المالية | `FinancialDocuments` رأس موحد لكل المستندات المالية (شراء/تكلفة/صيانة/مصروف/بيع/صرف/دفع/تحويل…) + جداول تفصيل — بديل «جدول لكل نوع» مدروس ومرفوض (07 §6) |
 
 ---
 
@@ -27,534 +31,260 @@
 
 ```mermaid
 erDiagram
-    TENANTS ||--o{ USERS : "owns"
-    TENANTS ||--o{ CARS : "has"
-    TENANTS ||--o{ CUSTOMERS : "has"
-    TENANTS ||--o{ MAINTENANCE_CENTERS : "has"
-    TENANTS ||--o{ EXPENSE_CATEGORIES : "has"
-    TENANTS ||--o{ TRANSACTIONS : "has"
-    TENANTS ||--o{ TENANT_SUBSCRIPTIONS : "has"
-    TENANTS ||--o{ INVOICES : "has"
-    TENANTS ||--o{ DEALER_REVIEWS : "receives"
-    TENANTS ||--o{ DEALER_VERIFICATIONS : "has"
+    TENANTS ||--o{ USERS : "has"
+    TENANTS ||--o{ CARS : "owns"
+    TENANTS ||--o{ CASHBOXES : "has"
+    TENANTS ||--o{ FINANCIAL_DOCUMENTS : "has"
+    TENANTS ||--o{ SUPPLIERS : "has"
+    TENANTS ||--o{ JOURNAL_ENTRIES : "has"
 
-    USERS ||--o{ USER_PERMISSIONS : "granted"
-    PERMISSIONS ||--o{ USER_PERMISSIONS : "granted"
-    USERS ||--o{ VERIFICATION_CODES : "receives"
-    USERS ||--o{ SALES : "creates"
-    USERS ||--o{ DEALER_REVIEWS : "writes"
+    CASHBOXES ||--o{ CASHBOX_ENTRIES : "ledger"
+    CURRENCY_LOTS ||--o{ CASHBOX_LOT_MOVEMENTS : "moves"
+    CASHBOX_ENTRIES ||--o{ CASHBOX_LOT_MOVEMENTS : "consumes"
 
-    CARS ||--o{ CAR_IMAGES : "has"
-    CARS ||--o{ CAR_FEATURE_ASSIGNMENTS : "has"
-    FEATURES ||--o{ CAR_FEATURE_ASSIGNMENTS : "assigned"
-    CARS ||--o{ MAINTENANCES : "has"
-    CARS ||--o{ PUBLIC_SHARES : "has"
-    CARS ||--o{ LISTING_REPORTS : "reported"
-    CARS ||--o| SALES : "sold-as"
-    CAR_STATUSES ||--o{ CARS : "status"
+    FINANCIAL_DOCUMENTS ||--o| PURCHASE_LINES : "detail"
+    FINANCIAL_DOCUMENTS ||--o| MAINTENANCE_DETAILS : "detail"
+    FINANCIAL_DOCUMENTS ||--o| EXPENSE_DETAILS : "detail"
+    FINANCIAL_DOCUMENTS ||--o| SALE_DETAILS : "detail"
+    FINANCIAL_DOCUMENTS ||--o| EXCHANGE_DEAL_DETAILS : "detail"
+    FINANCIAL_DOCUMENTS ||--o{ COST_ALLOCATIONS : "allocates"
+    FINANCIAL_DOCUMENTS ||--o{ PAYMENT_APPLICATIONS : "applies"
+    FINANCIAL_DOCUMENTS ||--o{ VEHICLE_COST_COMPONENTS : "creates"
 
-    CUSTOMERS ||--o{ SALES : "buys"
+    CARS ||--o{ PURCHASE_LINES : "purchased-as"
+    CARS ||--o{ COST_ALLOCATIONS : "receives"
+    CARS ||--o{ VEHICLE_COST_COMPONENTS : "cost-basis"
 
-    MAINTENANCE_CENTERS ||--o{ MAINTENANCE_CENTER_PHONES : "has"
-    MAINTENANCE_CENTERS ||--o{ MAINTENANCES : "performs"
-    MAINTENANCES ||--o{ MAINTENANCE_PAYMENTS : "paid-by"
-
-    EXPENSE_CATEGORIES ||--o{ EXPENSES : "categorizes"
-
-    PUBLIC_SHARES ||--o{ SHARE_VIEWS : "viewed"
-
-    DEALER_VERIFICATIONS ||--o{ VERIFICATION_DOCUMENTS : "has"
-
-    SUBSCRIPTION_PLANS ||--o{ PLAN_FEATURES : "includes"
-    SUBSCRIPTION_FEATURES ||--o{ PLAN_FEATURES : "defines"
-    SUBSCRIPTION_PLANS ||--o{ TENANT_SUBSCRIPTIONS : "subscribed"
-    SUBSCRIPTION_PLANS ||--o{ INVOICES : "billed"
-
-    INVOICES ||--o{ PAYMENTS : "paid-by"
-
-    CARS ||--o{ MARKETPLACE_EVENTS : "tracked"
-    TENANTS ||--o{ MARKETPLACE_EVENTS : "tracked"
+    JOURNAL_ENTRIES ||--o{ JOURNAL_LINES : "has"
+    CHART_OF_ACCOUNTS ||--o{ JOURNAL_LINES : "posts-to"
 ```
+
+**خريطة المجموعات:**
+
+| المجموعة | الجداول | القسم |
+|----------|---------|-------|
+| الهوية والعزل | Tenants, Users, Permissions, UserPermissions, VerificationCodes | §3 |
+| بيانات المعرض | CarStatuses, Cars, CarImages, Features, CarFeatureAssignments, Customers | §4 |
+| الخزائن والصرافة | Currencies, FxRates, Cashboxes, CashboxEntries, CurrencyLots, CashboxLotMovements, ExchangeDealDetails, ExchangeDealAllocations | §5 |
+| المستندات والتكاليف | FinancialDocuments, Suppliers, PurchaseLines, PaymentApplications, CostAllocations, VehicleCostComponents | §6 |
+| التشغيل المالي | MaintenanceCenters, MaintenanceCenterPhones, MaintenanceDetails, ExpenseCategories, ExpenseDetails, SaleDetails | §7 |
+| المحاسبة والرقابة | ChartOfAccounts, JournalEntries, JournalLines, IdempotencyKeys, DocumentCounters | §8 |
+| السوق والثقة | PublicShares, ShareViews, DealerVerifications, VerificationDocuments, DealerReviews, ListingReports, MarketplaceEvents | §9 |
+| المنصة والفوترة | SubscriptionPlans, SubscriptionFeatures, PlanFeatures, TenantSubscriptions, SubscriptionInvoices, SubscriptionPayments | §10 |
 
 ---
 
-## 3. الوحدة 1 — الهوية والعزل (Identity & Tenancy)
+## 3. الوحدة 1 — الهوية والعزل
 
 ```mermaid
 erDiagram
-    TENANTS {
-        bigint Id PK
-        string Name
-        string Slug UK
-        bool IsActive
-        int Status "Pending|Active|Suspended|Rejected"
-        int VerificationStatus "NotSubmitted|Pending|Verified|Rejected|Suspended"
-        string City
-        string Address
-        string Phone
-        string Email
-        string LogoUrl
-        string CoverUrl
-        string Description
-        string WorkingHours
-        string SocialLinksJson
-        decimal Latitude
-        decimal Longitude
-        decimal AverageRating
-        int ReviewCount
-        datetime2 CreatedAt
-        datetime2 UpdatedAt
-    }
-    USERS {
-        bigint Id PK
-        bigint TenantId FK "null=منصة/سوق"
-        string Username
-        string Email
-        string PasswordHash
-        string Role "Owner|Staff|MarketplaceUser|PlatformAdmin"
-        bool IsActive
-        string RefreshToken
-        datetime2 RefreshTokenExpiry
-        bool EmailVerified
-        bool PhoneVerified
-        datetime2 CreatedAt
-        datetime2 UpdatedAt
-    }
-    PERMISSIONS {
-        bigint Id PK
-        string Code UK
-        string Name
-        string Category
-    }
-    USER_PERMISSIONS {
-        bigint UserId PK_FK
-        bigint PermissionId PK_FK
-    }
-    VERIFICATION_CODES {
-        bigint Id PK
-        bigint UserId FK
-        string Target "email|phone"
-        string Code "6 digits"
-        int Type "0=Email,1=Phone"
-        datetime2 ExpiresAt
-        int Attempts
-        bool IsUsed
-        datetime2 CreatedAt
-    }
-    TENANTS ||--o{ USERS : "owns"
+    TENANTS ||--o{ USERS : "has"
     USERS ||--o{ USER_PERMISSIONS : "granted"
     PERMISSIONS ||--o{ USER_PERMISSIONS : "granted"
     USERS ||--o{ VERIFICATION_CODES : "receives"
 ```
 
-**ملاحظات:**
-- جدول `Users` موحد للأنواع الثلاثة (معرض/سوق/منصة) مع `TenantId` nullable — يبسّط المصادقة بدل نظامين منفصلين.
-- قيد تحقق: مستخدمو المعرض (`Role=Owner|Staff`) يجب أن يكون `TenantId NOT NULL`؛ الباقون `NULL`.
-- `RefreshToken` واحد لكل مستخدم (تدوير عند كل تحديث — جهاز واحد نشط).
+**Tenants** — المعارض (مستأجرون). أعمدة إضافية عن القديم: `FunctionalCurrencyCode` (nvarchar(3) FK → Currencies، افتراضي 'LYD') + `Status` + بيانات السوق العام.
+**Users** — `TenantId` (NULL = مستخدم سوق/منصة)، `Role ∈ {Owner, Staff, MarketplaceUser, PlatformAdmin}`، توكنات، تحقق.
+**Permissions / UserPermissions** — مخطط صلاحيات (يشمل صلاحيات مالية: `TreasuryView/TreasuryManage`, `ExchangeCreate`, `PurchasesManage`, `CostsManage`, `AccountingView`, …).
+**VerificationCodes** — OTP بريد/هاتف.
+
+> التفاصيل كما في النسخة السابقة دون تغيير عدا أعمدة العملة والصلاحيات المالية.
 
 ---
 
-## 4. الوحدة 2 — إدارة المعرض (Dealer)
+## 4. الوحدة 2 — بيانات المعرض (السيارات والعملاء)
 
 ```mermaid
 erDiagram
-    CAR_STATUSES {
-        bigint Id PK "seed 1..4"
-        string Name "Ready|Maintenance|Shipping|Sold"
-    }
-    CARS {
-        bigint Id PK
-        bigint TenantId FK
-        bigint StatusId FK
-        string Brand
-        string Model
-        int Year
-        string ExteriorColor
-        string InteriorColor
-        decimal CostPrice
-        decimal ShippingCost
-        decimal SellingPrice
-        string VinNumber
-        int NumberOfSeats
-        string Transmission "Automatic|Manual|CVT"
-        string FuelType "Petrol|Diesel|Hybrid|Electric"
-        string Specs "Korean|USA|Gulf|European|Japanese"
-        decimal EngineSize
-        string BodyType
-        string BodyCondition
-        decimal Mileage
-        string MileageUnit "KM|MI"
-        string Condition "New|Used|Like New"
-        bool HasLicense
-        bool HasInsurance
-        bool HasCustomsClearance
-        string PaymentMethod "Cash|Installment|Both"
-        int ListingStatus "0=Draft,1=Published,2=Paused,3=Sold,4=Archived"
-        string Slug UK
-        datetime2 PublishedAt
-        int MarketplaceViewsCount
-        string Notes
-        bool IsDeleted
-        datetime2 DeletedAt
-        datetime2 CreatedAt
-        datetime2 UpdatedAt
-    }
-    CAR_IMAGES {
-        bigint Id PK
-        bigint CarId FK
-        string ImageUrl
-        bool IsPrimary
-        int SortOrder
-        datetime2 CreatedAt
-    }
-    FEATURES {
-        bigint Id PK
-        bigint TenantId FK
-        string Name
-        string Category "Technology|Interior|Exterior"
-    }
-    CAR_FEATURE_ASSIGNMENTS {
-        bigint CarId PK_FK
-        bigint FeatureId PK_FK
-    }
-    CUSTOMERS {
-        bigint Id PK
-        bigint TenantId FK
-        string Name
-        string Phone
-        string Notes
-        datetime2 CreatedAt
-        datetime2 UpdatedAt
-    }
-    SALES {
-        bigint Id PK
-        bigint TenantId FK
-        bigint CarId FK_UK
-        bigint CustomerId FK
-        bigint CreatedByUserId FK
-        decimal SoldPrice
-        decimal Profit
-        datetime2 SoldDate
-        string Notes
-        datetime2 CreatedAt
-    }
-    MAINTENANCE_CENTERS {
-        bigint Id PK
-        bigint TenantId FK
-        string Name
-        string Notes
-        datetime2 CreatedAt
-        datetime2 UpdatedAt
-    }
-    MAINTENANCE_CENTER_PHONES {
-        bigint Id PK
-        bigint CenterId FK
-        string Label
-        string PhoneNumber
-    }
-    MAINTENANCES {
-        bigint Id PK
-        bigint TenantId FK
-        bigint CarId FK
-        bigint MaintenanceCenterId FK
-        string IssueDescription
-        decimal RepairCost
-        decimal TotalPaid
-        decimal RemainingAmount
-        string PaymentStatus "Unpaid|PartiallyPaid|Paid"
-        datetime2 CreatedAt
-        datetime2 UpdatedAt
-    }
-    MAINTENANCE_PAYMENTS {
-        bigint Id PK
-        bigint MaintenanceId FK
-        decimal Amount
-        datetime2 PaymentDate
-        string Notes
-        datetime2 CreatedAt
-    }
-    TRANSACTIONS {
-        bigint Id PK
-        bigint TenantId FK
-        string Type "Income|Expense"
-        decimal Amount
-        string RelatedEntity "Car|Sale|Maintenance|Expense"
-        bigint RelatedId
-        string Description
-        datetime2 Date
-        datetime2 CreatedAt
-    }
-    EXPENSE_CATEGORIES {
-        bigint Id PK
-        bigint TenantId FK
-        string Name
-    }
-    EXPENSES {
-        bigint Id PK
-        bigint TenantId FK
-        bigint CategoryId FK
-        decimal Amount
-        string Description
-        datetime2 Date
-        bool IsDeleted
-        datetime2 DeletedAt
-        datetime2 CreatedAt
-        datetime2 UpdatedAt
-    }
-    PUBLIC_SHARES {
-        bigint Id PK
-        bigint TenantId FK
-        bigint CarId FK
-        string Token UK
-        string ContactAddress
-        string ContactsJson
-        datetime2 ExpiresAt
-        bool IsActive
-        int ViewsCount
-        datetime2 CreatedAt
-    }
-    SHARE_VIEWS {
-        bigint Id PK
-        bigint ShareId FK
-        string IpAddress
-        string UserAgent
-        datetime2 ViewedAt
-    }
-    DEALER_VERIFICATIONS {
-        bigint Id PK
-        bigint TenantId FK
-        int Status "0..4"
-        string Notes
-        bigint ReviewedByUserId FK
-        datetime2 ReviewedAt
-        string RejectionReason
-        datetime2 SubmittedAt
-    }
-    VERIFICATION_DOCUMENTS {
-        bigint Id PK
-        bigint VerificationId FK
-        string DocumentType
-        string FileUrl
-    }
-    CAR_STATUSES ||--o{ CARS : "status"
+    CAR_STATUSES ||--o{ CARS : "classifies"
     CARS ||--o{ CAR_IMAGES : "has"
-    CARS ||--o{ CAR_FEATURE_ASSIGNMENTS : "has"
     FEATURES ||--o{ CAR_FEATURE_ASSIGNMENTS : "assigned"
-    CARS ||--o{ MAINTENANCES : "has"
-    CARS ||--o{ PUBLIC_SHARES : "has"
-    CARS ||--o| SALES : "sold-as"
-    CUSTOMERS ||--o{ SALES : "buys"
+    CARS ||--o{ CAR_FEATURE_ASSIGNMENTS : "has"
+    CUSTOMERS ||--o{ SALE_DETAILS : "buys"
+    CARS ||--o| SALE_DETAILS : "sold-as"
+```
+
+**Cars** — بيانات المركبة والتسويق. **تغييران جوهريان:**
+1. **إزالة `CostPrice` و`ShippingCost`** — التكلفة تأتي حصراً من `VehicleCostComponents` (07 §8).
+2. إضافة `ListingCurrencyCode` + `SellingPrice` بعملة قابلة للتحديد (سعر الطلب — ليس حقيقة مالية).
+الأعمدة التسويقية/الفنية كما كانت (Brand, Model, Year, Colors, VIN, Seats, Transmission, FuelType, Specs, Mileage, Condition, الأعلام، ListingStatus, Slug, ViewsCount…) + `IsDeleted/DeletedAt`.
+**CarStatuses** — مرجع مزروع (1..4).
+**CarImages / Features / CarFeatureAssignments** — كما كانت.
+**Customers** — كما كانت (مع قيود الهاتف الليبي B6).
+
+---
+
+## 5. الوحدة 3 — الخزائن والصرافة (Treasury)
+
+```mermaid
+erDiagram
+    CURRENCIES ||--o{ CASHBOXES : "denominates"
+    CURRENCIES ||--o{ FX_RATES : "quoted"
+    CASHBOXES ||--o{ CASHBOX_ENTRIES : "ledger"
+    CASHBOXES ||--o{ CURRENCY_LOTS : "holds"
+    CURRENCY_LOTS ||--o{ CASHBOX_LOT_MOVEMENTS : "in-out"
+    CASHBOX_ENTRIES ||--o{ CASHBOX_LOT_MOVEMENTS : "records"
+    FINANCIAL_DOCUMENTS ||--o{ CASHBOX_ENTRIES : "generates"
+    FINANCIAL_DOCUMENTS ||--o{ CURRENCY_LOTS : "creates"
+    FINANCIAL_DOCUMENTS ||--o| EXCHANGE_DEAL_DETAILS : "is-exchange"
+    FINANCIAL_DOCUMENTS ||--o{ EXCHANGE_DEAL_ALLOCATIONS : "allocated"
+    CARS ||--o{ EXCHANGE_DEAL_ALLOCATIONS : "funded-for"
+```
+
+**Currencies** (Code PK, Name, MinorUnits, IsActive) — LYD=3, USD=2, EUR=2, KRW=0, JPY=0, SAR=2, AED=2…
+**FxRates** — سعر مرجعي (CurrencyCode, RateDate, Rate, Source) — للمقارنة والتقارير.
+**Cashboxes** — `TenantId, Name, CurrencyCode (لا يتغير), Type ∈ {Cash, Bank}, IsActive, [CachedBalance — cache فقط]`.
+**CashboxEntries** — **دفتر غير قابل للتعديل**: `CashboxId, DocumentId (FK إجباري — لا حركة بلا مستند), Direction ∈ {In, Out}, Amount (>0), CounterEntryId (ذاتي — للتحويلات), OccurredAt, SequenceNo`. رصيد تاريخ = SUM بشرط التاريخ (07 §2).
+**CurrencyLots** — لوتات العملة الواردة: `CashboxId, CurrencyCode, SourceDocumentId, UnitsReceived, UnitsRemaining, BookRate (19,8), BookValueTotal`. قيمة اللوت = التكلفة الحقيقية (07 §3.3).
+**CashboxLotMovements** — استهلاك/نقل اللوتات عند كل حركة: `EntryId, LotId, UnitsIn, UnitsOut, BookRate, BookValueIn, BookValueOut` — **سلسلة التتبع «من أين جاء وإلى أين ذهب»**.
+**ExchangeDealDetails** (1:1 مع مستند ExchangeDeal): `PaidCashboxId, ReceivedCashboxId, EffectiveRate (19,8), ReferenceRate?, CommissionAmount, CommissionCurrencyCode, CommissionTreatment ∈ {Expense, CapitalizeIntoLot}, CommissionPaymentMethod ∈ {IncludedInPaidAmount, SeparatePayment, DeductedFromReceived}, CounterpartyName, CounterpartyContact?`.
+**ExchangeDealAllocations** — تتبع التخصيص (لا أثر تكلفة): `TargetType ∈ {Car, Liability}, TargetCarId?, TargetDocumentId?, AllocatedReceivedUnits, Notes`.
+
+---
+
+## 6. الوحدة 4 — المستندات المالية والمشتريات والتكاليف
+
+```mermaid
+erDiagram
+    SUPPLIERS ||--o{ FINANCIAL_DOCUMENTS : "billed-to"
+    FINANCIAL_DOCUMENTS ||--o{ PURCHASE_LINES : "lines"
+    CARS ||--o{ PURCHASE_LINES : "line-target"
+    FINANCIAL_DOCUMENTS ||--o{ PAYMENT_APPLICATIONS : "target"
+    FINANCIAL_DOCUMENTS ||--o{ PAYMENT_APPLICATIONS : "payment"
+    FINANCIAL_DOCUMENTS ||--o{ COST_ALLOCATIONS : "allocates"
+    CARS ||--o{ COST_ALLOCATIONS : "allocated-to"
+    FINANCIAL_DOCUMENTS ||--o{ VEHICLE_COST_COMPONENTS : "source"
+    CARS ||--o{ VEHICLE_COST_COMPONENTS : "accumulates"
+```
+
+> ملاحظة: علاقتا `ReversalOfId`/`ReplacedById` ذاتيتان على `FinancialDocuments` (العكس/البديل) — موثقتان في النص و`schema.sql`.
+
+**FinancialDocuments** — **رأس موحد لكل مستند مالي** (عمود `DocType`):
+`PurchaseInvoice=1, CostDocument=2, MaintenanceOrder=3, Expense=4, Sale=5, ExchangeDeal=6, Payment=7, Transfer=8, OpeningBalance=9, AllocationAdjustment=10, CogsAdjustment=11, ManualJournal=12, Revaluation=13`
+الأعمدة: `TenantId, DocType, DocNumber (فريد لكل Tenant+Type), DocDate, Status, CurrencyCode, OriginalAmount, RecognitionRate (19,8), FunctionalAmount, SupplierId?, CustomerId?, ReversalOfId?, ReplacedById?, CorrectionReason?, IdempotencyKey? (فريد), Notes, CreatedByUserId, PostedByUserId, PostedAt, rowversion`.
+**Suppliers** — موردون (سيارات/شحن/جمارك/صيانة/أخرى): `TenantId, Name, Country?, DefaultCurrencyCode, Contact*, Notes, IsActive`.
+**PurchaseLines** — سطر شراء لكل سيارة: `PurchaseDocumentId, CarId, Description?, OriginalAmount, RecognitionRate, FunctionalAmount`.
+**PaymentApplications** — إسناد دفعة لالتزام (أو تحصيل لبيع): `PaymentDocumentId, TargetDocumentId, AppliedOriginal, AppliedFunctional` — **السداد الجزئي والمتعدد الفواتير هنا**؛ رصيد المورد مشتق.
+**CostAllocations** — توزيع مستند تكلفة على السيارات: `CostDocumentId, AllocationDocumentId (المستند الذي رحّل هذا السطر: المستند الأصلي أو Adjustment), CarId, OriginalAmount (سالب مسموح في التعديلات), FunctionalAmount, Method ∈ {Manual, Equal, ByPurchaseValue, ByCount, ByWeight, ByVolume, ByRatio}, RatioValue?, ReversalOfId?, Notes`. قيد: المجموع لكل CostDocumentId (غير المعكوس) = مبلغ المستند بالعملتين (07 §5.3).
+**VehicleCostComponents** — **دفتر تكلفة السيارة (مصدر الحقيقة)**: `CarId, ComponentClass ∈ {PurchaseBase, AllocatedCost, CapitalizedMaintenance, CapitalizedCommission, CreditNote, PostSaleAdjustment, ManualAdjustment}, SourceDocumentId, CurrencyCode, OriginalAmount, RecognitionRate, FunctionalAmount, RecognizedAt, IsPostSale, ReversalOfComponentId?, IsReversed`.
+`LandedCost = Σ FunctionalAmount (غير المعكوسة، ما عدا PostSaleAdjustment)`.
+
+---
+
+## 7. الوحدة 5 — التشغيل المالي (صيانة/مصروفات/مبيعات)
+
+```mermaid
+erDiagram
     MAINTENANCE_CENTERS ||--o{ MAINTENANCE_CENTER_PHONES : "has"
-    MAINTENANCE_CENTERS ||--o{ MAINTENANCES : "performs"
-    MAINTENANCES ||--o{ MAINTENANCE_PAYMENTS : "paid-by"
-    EXPENSE_CATEGORIES ||--o{ EXPENSES : "categorizes"
-    PUBLIC_SHARES ||--o{ SHARE_VIEWS : "viewed"
-    DEALER_VERIFICATIONS ||--o{ VERIFICATION_DOCUMENTS : "has"
+    MAINTENANCE_CENTERS ||--o{ MAINTENANCE_DETAILS : "performs"
+    CARS ||--o{ MAINTENANCE_DETAILS : "serviced"
+    EXPENSE_CATEGORIES ||--o{ EXPENSE_DETAILS : "classified"
+    CARS ||--o| SALE_DETAILS : "sold"
+    CUSTOMERS ||--o| SALE_DETAILS : "buyer"
 ```
 
-**ملاحظات:**
-- `Cars.Slug` فريد عالمياً (لروابط السوق)؛ `Cars.VinNumber` فريد داخل المستأجر.
-- `Sales.CarId` فريد (سيارة واحدة تُباع مرة واحدة) — المبيعات غير قابلة للتعديل/الحذف.
-- `Maintenances.TotalPaid/RemainingAmount/PaymentStatus` مشتقة (تُحسب من المدفوعات) وتُخزَّن للقراءة السريعة.
-- `Transactions` سجل دفتر (Ledger) يُكتب من أحداث النطاق (شراء سيارة/بيع/صيانة/مصروف) — `RelatedEntity+RelatedId` متعددة الأشكال (بدون FK فيزيائي) موثقة في §6.
-- `PublicShares.Token` فريد عالمياً (روابط `/public/cars/{token}`).
+**MaintenanceCenters / MaintenanceCenterPhones** — كما كانت.
+**MaintenanceDetails** (1:1 مع MaintenanceOrder): `CarId, MaintenanceCenterId, IssueDescription, Treatment ∈ {Capitalize, Expense}` — الرسملة بقرار صريح؛ بعد البيع Expense إلزامي (07 §7).
+**ExpenseCategories / ExpenseDetails** (1:1 مع Expense): `CategoryId, Description?` — المصروف التشغيلي (يمر بمحرك المستندات والدفع).
+**SaleDetails** (1:1 مع Sale): `CarId, CogsSnapshot (19,4), GrossProfitSnapshot (19,4)` — **snapshot تاريخي لا يتحرك**؛ تكاليف ما بعد البيع تظهر بمستند `CogsAdjustment` منفصل.
 
 ---
 
-## 5. الوحدة 3 — السوق والثقة (Marketplace & Trust)
+## 8. الوحدة 6 — المحاسبة والرقابة
 
 ```mermaid
 erDiagram
-    DEALER_REVIEWS {
-        bigint Id PK
-        bigint TenantId FK
-        bigint MarketplaceUserId FK
-        int Rating "1..5"
-        string Comment
-        string DealerReply
-        datetime2 DealerRepliedAt
-        bool IsApproved
-        datetime2 CreatedAt
-    }
-    LISTING_REPORTS {
-        bigint Id PK
-        bigint CarId FK
-        bigint TenantId FK
-        int Reason "0=Fraud,1=FakePrice,2=AlreadySold,3=IncorrectSpecs,4=Offensive"
-        string Details
-        string ReporterPhone
-        string ReporterEmail
-        int Status "0=Pending,1=Investigating,2=Resolved,3=Dismissed"
-        string ResolutionNotes
-        bigint ReviewedByUserId FK
-        datetime2 ReviewedAt
-        datetime2 CreatedAt
-    }
-    MARKETPLACE_EVENTS {
-        bigint Id PK
-        bigint TenantId FK
-        bigint CarId FK "nullable"
-        int EventType "0=CarView,1=DealerProfileView,2=WhatsApp,3=Phone,4=Share"
-        string IpAddress
-        string UserAgent
-        datetime2 CreatedAt
-    }
-    DEALER_REVIEWS }o--|| TENANTS : "for"
-    DEALER_REVIEWS }o--|| USERS : "by"
-    LISTING_REPORTS }o--|| CARS : "against"
-    MARKETPLACE_EVENTS }o--|| TENANTS : "for"
-    MARKETPLACE_EVENTS }o--o| CARS : "about"
+    FINANCIAL_DOCUMENTS ||--o{ JOURNAL_ENTRIES : "posts"
+    JOURNAL_ENTRIES ||--o{ JOURNAL_LINES : "balanced"
+    CHART_OF_ACCOUNTS ||--o{ JOURNAL_LINES : "account"
 ```
 
-**ملاحظات:**
-- قيد فريد: `(TenantId, MarketplaceUserId)` في `DealerReviews` — تقييم واحد لكل مشترٍ لكل معرض.
-- `ListingReports` تُنشأ مجهولة (Anonymous) ضد سيارات `Published` فقط.
-- `MarketplaceEvents` سجل أحداث خام للتحليلات (تُجمَّع في استعلامات، لا تُحسب في جداول منفصلة).
+**ChartOfAccounts** — دليل مبسط لكل Tenant (يُزرع من قالب): `Code, Name, AccountType ∈ {Asset, Liability, Equity, Revenue, Expense}, NormalSide ∈ {Dr, Cr}, IsSystem, IsActive`. الأبعاد (خزينة/مورد/عميل/سيارة) على الأسطر — لا حساب لكل كيان (07 §9.1).
+**JournalEntries** — قيد لكل ترحيل: `EntryNumber (فريد), EntryDate, DocumentId (FK), Description, IsReversal, ReversalOfEntryId?`.
+**JournalLines** — `EntryId, LineNo, AccountId, Debit (≥0), Credit (≥0) [أحدهما صفر], CurrencyCode, OriginalAmount, Memo, CashboxId?, SupplierId?, CustomerId?, CarId?`. توازن إجباري لكل قيد عند الترحيل.
+**IdempotencyKeys** — `TenantId, Key (فريد مع TenantId), Endpoint, RequestHash, DocumentId?, ResponseSnapshot?, ExpiresAt` — منع تكرار الطلبات (07 §6).
+**DocumentCounters** — `(TenantId, DocType)` → `NextNumber` — ترقيم مستندات آمن متزامن.
 
 ---
 
-## 6. الوحدة 4 — المنصة والفوترة (Platform & Billing)
+## 9. قواعد العمل المُلزمة (Business Rules)
 
-```mermaid
-erDiagram
-    SUBSCRIPTION_PLANS {
-        bigint Id PK
-        string Code UK "Basic|Pro|Business"
-        string Name
-        bool IsActive
-        datetime2 CreatedAt
-        datetime2 UpdatedAt
-    }
-    SUBSCRIPTION_FEATURES {
-        bigint Id PK
-        string Code UK "MAX_CARS|MAX_USERS|EXPENSES_MODULE|..."
-        string Name
-        int Type "0=Boolean,1=NumericLimit"
-    }
-    PLAN_FEATURES {
-        bigint PlanId PK_FK
-        bigint FeatureId PK_FK
-        bool BooleanValue
-        int NumericValue "-1=unlimited"
-    }
-    TENANT_SUBSCRIPTIONS {
-        bigint Id PK
-        bigint TenantId FK
-        bigint PlanId FK
-        bool IsActive
-        datetime2 StartedAt
-        datetime2 EndedAt
-    }
-    INVOICES {
-        bigint Id PK
-        string InvoiceNumber UK
-        bigint TenantId FK
-        bigint PlanId FK
-        decimal Amount
-        string Currency "LYD"
-        int Status "0=Unpaid,1=Paid,2=Cancelled,3=Refunded"
-        datetime2 DueDate
-        datetime2 PaidAt
-        string Notes
-        datetime2 CreatedAt
-        datetime2 UpdatedAt
-    }
-    PAYMENTS {
-        bigint Id PK
-        bigint InvoiceId FK
-        int Method "0=Cash,1=BankTransfer,2=Sadad,3=Tadawul,4=TadawulPay,5=Mobimal,6=EdfaLy"
-        decimal Amount
-        int Status "0=Pending,1=Success,2=Failed"
-        string TransactionReference
-        string Notes
-        bigint RecordedByUserId FK
-        datetime2 CreatedAt
-    }
-    SUBSCRIPTION_PLANS ||--o{ PLAN_FEATURES : "includes"
-    SUBSCRIPTION_FEATURES ||--o{ PLAN_FEATURES : "defines"
-    SUBSCRIPTION_PLANS ||--o{ TENANT_SUBSCRIPTIONS : "subscribed"
-    SUBSCRIPTION_PLANS ||--o{ INVOICES : "billed"
-    INVOICES ||--o{ PAYMENTS : "paid-by"
-```
+### 9.1 قواعد التكلفة
+- **BR-C1:** تكلفة السيارة (`LandedCost`) = مجموع مكوّنات غير معكوسة من `{PurchaseBase, AllocatedCost, CapitalizedMaintenance, CapitalizedCommission, CreditNote}` — المصدر الوحيد `VehicleCostComponents`.
+- **BR-C2:** لا يُنشأ مكوّن تكلفة إلا من ترحيل مستند مالي واحد المصدر؛ الدفعات والصرافة والتوزيعات لا تُنشئ تكلفة مستقلة.
+- **BR-C3:** `COGS` عند البيع = snapshot للـ LandedCost لحظة الترحيل (لا يتأثر بعدها).
+- **BR-C4:** تكلفة بعد البيع = `CogsAdjustment` (Dr COGS / Cr AP أو النقد) — لا تلمس snapshot ولا المخزون.
+- **BR-C5:** الصيانة تُرأَّس فقط بـ `Treatment=Capitalize` وقبل البيع؛ وإلا مصروف تشغيلي.
 
-**ملاحظات:**
-- إزالة الأعمدة المنطقية المكررة من `SubscriptionPlans` (كانت `AllowExpensesModule` إلخ في النسخة القديمة) — كل الحدود في `PlanFeatures` فقط (مصدر واحد للحقيقة).
-- قيد: اشتراك نشط واحد لكل مستأجر في أي وقت (`IsActive=true`).
-- `InvoiceNumber` تسلسلي فريد (يُولَّد في الخدمة، لا Identity).
+### 9.2 قواعد الصرف
+- **BR-X1:** ربط عملية الصرافة بسيارة/التزام = **تتبع فقط** — لا يضيف أي قيمة لتلك السيارة (منع الازدواج).
+- **BR-X2:** قيمة اللوت الدفترية = المدفوع بقيمته الدفترية + عمولة مُرأَّسة (إن وُجدت).
+- **BR-X3:** الاستهلاك: تخصيص صريحي عند وجوده، وإلا FIFO — والكل مسجَّل في `CashboxLotMovements`.
+- **BR-X4:** التحويل بين عملتين لا يكون تحويلاً — يكون `ExchangeDeal` وحده.
+- **BR-X5:** فرق العملة (محقق/غير محقق) لا يُحمَّل على تكلفة السيارة أبداً.
+
+### 9.3 قواعد التوزيع
+- **BR-A1:** توزيع صفري مسموح (`>= 0`).
+- **BR-A2:** مجموع التوزيعات = مبلغ المستند بالعملتين — يُتحقق عند الترحيل؛ فروقات التقريب بأكبر باقٍ على صف ثابت الترتيب.
+- **BR-A3:** تعديل التوزيع بعد الترحيل = `AllocationAdjustment` (مجموع دلالاته صفر) — **صفر حركات خزينة**.
+- **BR-A4:** التكلفة المتأخرة = مستند جديد بتاريخ اعترافه — لا يعيد تسجيل التكاليف السابقة.
+
+### 9.4 قواعد التصحيح
+- **BR-R1:** المستند Posted غير قابل للتعديل/الحذف — عكس/بديل فقط، بسبب موثق.
+- **BR-R2:** لا يُعكس نفس المستند/المكوّن مرتين (فحص سلسلة العكس).
+- **BR-R3:** العكس والبديل في معاملة ذرية واحدة؛ إعادة إسند المدفوعات الإلزامية للبديل.
+- **BR-R4:** كل حركة خزينة تنبع من مستند — لا استثناء.
+- **BR-R5:** IdempotencyKey فريد — إعادة الإرسال لا تُنشئ أثراً جديداً.
+
+### 9.5 قواعد العزل
+- **BR-T1:** كل جدول مالي يحمل TenantId + فهارس مركبة؛ استعلامات مفلترة دائماً.
+- **BR-T2:** تحويل/إسناد بين معرضين مستحيل (تحقق على TenantId في الطرفين).
+- **BR-T3:** أرقام المستندات والخزائن واللوتات فريدة داخل Tenant فقط.
 
 ---
 
-## 7. قاموس البيانات (Data Dictionary)
+## 10. الفهارس والقيود المختارة
 
-### 7.1 الهوية والعزل
-
-| الجدول | الأعمدة الأساسية | قيود وفهارس |
-|--------|------------------|--------------|
-| `Tenants` | `Id, Name, Slug, IsActive, Status, VerificationStatus, City, Address, Phone, Email, LogoUrl, CoverUrl, Description, WorkingHours, SocialLinksJson, Latitude, Longitude, AverageRating, ReviewCount, CreatedAt, UpdatedAt` | `Slug` UNIQUE؛ فهرس `(IsActive, Status, City)` للسوق |
-| `Users` | `Id, TenantId?, Username, Email, PasswordHash, Role, IsActive, RefreshToken, RefreshTokenExpiry, EmailVerified, PhoneVerified, CreatedAt, UpdatedAt` | فريد `(TenantId, Email)` و `(TenantId, Username)`؛ فهرس `RefreshToken` |
-| `Permissions` | `Id, Code, Name, Category` | `Code` UNIQUE (Seed ثابت 23 صلاحية) |
-| `UserPermissions` | `UserId, PermissionId` | PK مركب؛ FKs مع Cascade |
-| `VerificationCodes` | `Id, UserId, Target, Code, Type, ExpiresAt, Attempts, IsUsed, CreatedAt` | فهرس `(Target, Code)`؛ تنظيف دوري للمنتهية |
-
-### 7.2 المعرض
-
-| الجدول | الأعمدة الأساسية | قيود وفهارس |
-|--------|------------------|--------------|
-| `CarStatuses` | `Id, Name` | Seed: 1 Ready, 2 Maintenance, 3 Shipping, 4 Sold |
-| `Cars` | `Id, TenantId, StatusId, Brand, Model, Year, ExteriorColor, InteriorColor, CostPrice, ShippingCost, SellingPrice, VinNumber, NumberOfSeats, Transmission, FuelType, Specs, EngineSize, BodyType, BodyCondition, Mileage, MileageUnit, Condition, HasLicense, HasInsurance, HasCustomsClearance, PaymentMethod, ListingStatus, Slug, PublishedAt, MarketplaceViewsCount, Notes, IsDeleted, DeletedAt, CreatedAt, UpdatedAt` | `Slug` UNIQUE؛ فريد `(TenantId, VinNumber)` حيث NOT NULL؛ فهارس `(TenantId, ListingStatus, CreatedAt)`، `(TenantId, Brand, Model)`، `(ListingStatus, PublishedAt)` للسوق |
-| `CarImages` | `Id, CarId, ImageUrl, IsPrimary, SortOrder, CreatedAt` | فهرس `(CarId, SortOrder)`؛ صورة رئيسية واحدة لكل سيارة (قيد منطقي) |
-| `Features` | `Id, TenantId, Name, Category` | فريد `(TenantId, Name, Category)` |
-| `CarFeatureAssignments` | `CarId, FeatureId` | PK مركب؛ لا حذف لميزة مستخدمة (400) |
-| `Customers` | `Id, TenantId, Name, Phone, Notes, CreatedAt, UpdatedAt` | فهرس `(TenantId, Phone)` |
-| `Sales` | `Id, TenantId, CarId, CustomerId, CreatedByUserId, SoldPrice, Profit, SoldDate, Notes, CreatedAt` | `CarId` UNIQUE؛ فهرس `(TenantId, SoldDate)` |
-| `MaintenanceCenters` | `Id, TenantId, Name, Notes, CreatedAt, UpdatedAt` | فريد `(TenantId, Name)` |
-| `MaintenanceCenterPhones` | `Id, CenterId, Label, PhoneNumber` | فهرس `CenterId` |
-| `Maintenances` | `Id, TenantId, CarId, MaintenanceCenterId, IssueDescription, RepairCost, TotalPaid, RemainingAmount, PaymentStatus, CreatedAt, UpdatedAt` | فهرس `(TenantId, PaymentStatus)` للديون |
-| `MaintenancePayments` | `Id, MaintenanceId, Amount, PaymentDate, Notes, CreatedAt` | فهرس `MaintenanceId` |
-| `Transactions` | `Id, TenantId, Type, Amount, RelatedEntity, RelatedId, Description, Date, CreatedAt` | فهرس `(TenantId, Date)`، `(TenantId, Type)`، `(RelatedEntity, RelatedId)` |
-| `ExpenseCategories` | `Id, TenantId, Name` | فريد `(TenantId, Name)` |
-| `Expenses` | `Id, TenantId, CategoryId, Amount, Description, Date, IsDeleted, DeletedAt, CreatedAt, UpdatedAt` | فهرس `(TenantId, Date)` |
-| `PublicShares` | `Id, TenantId, CarId, Token, ContactAddress, ContactsJson, ExpiresAt, IsActive, ViewsCount, CreatedAt` | `Token` UNIQUE؛ فهرس `CarId` |
-| `ShareViews` | `Id, ShareId, IpAddress, UserAgent, ViewedAt` | فهرس `(ShareId, ViewedAt)` |
-| `DealerVerifications` | `Id, TenantId, Status, Notes, ReviewedByUserId, ReviewedAt, RejectionReason, SubmittedAt` | فهرس `(Status, SubmittedAt)` لقائمة المنصة |
-| `VerificationDocuments` | `Id, VerificationId, DocumentType, FileUrl` | فهرس `VerificationId` |
-
-### 7.3 السوق والثقة
-
-| الجدول | الأعمدة الأساسية | قيود وفهارس |
-|--------|------------------|--------------|
-| `DealerReviews` | `Id, TenantId, MarketplaceUserId, Rating, Comment, DealerReply, DealerRepliedAt, IsApproved, CreatedAt` | فريد `(TenantId, MarketplaceUserId)`؛ فهرس `(TenantId, CreatedAt)` |
-| `ListingReports` | `Id, CarId, TenantId, Reason, Details, ReporterPhone, ReporterEmail, Status, ResolutionNotes, ReviewedByUserId, ReviewedAt, CreatedAt` | فهرس `(Status, CreatedAt)` للرقابة |
-| `MarketplaceEvents` | `Id, TenantId, CarId?, EventType, IpAddress, UserAgent, CreatedAt` | فهرس `(TenantId, EventType, CreatedAt)`، `(CarId, CreatedAt)` |
-
-### 7.4 المنصة والفوترة
-
-| الجدول | الأعمدة الأساسية | قيود وفهارس |
-|--------|------------------|--------------|
-| `SubscriptionPlans` | `Id, Code, Name, IsActive, CreatedAt, UpdatedAt` | `Code` UNIQUE |
-| `SubscriptionFeatures` | `Id, Code, Name, Type` | `Code` UNIQUE (Seed: `MAX_CARS, MAX_USERS, MARKETPLACE_PUBLISH, PUBLIC_SHARING, EXPENSES_MODULE, MAINTENANCE_REPORTS`) |
-| `PlanFeatures` | `PlanId, FeatureId, BooleanValue, NumericValue` | PK مركب |
-| `TenantSubscriptions` | `Id, TenantId, PlanId, IsActive, StartedAt, EndedAt` | فهرس `(TenantId, IsActive)`؛ قيد منطقي: اشتراك نشط واحد |
-| `Invoices` | `Id, InvoiceNumber, TenantId, PlanId, Amount, Currency, Status, DueDate, PaidAt, Notes, CreatedAt, UpdatedAt` | `InvoiceNumber` UNIQUE؛ فهرس `(TenantId, Status)` |
-| `Payments` | `Id, InvoiceId, Method, Amount, Status, TransactionReference, Notes, RecordedByUserId, CreatedAt` | فهرس `InvoiceId` |
+| الجدول | الفهرس/القيد | السبب |
+|--------|--------------|-------|
+| FinancialDocuments | UNIQUE (TenantId, DocType, DocNumber) | الترقيم + منع التكرار |
+| FinancialDocuments | UNIQUE (TenantId, IdempotencyKey) WHERE NOT NULL | Idempotency |
+| FinancialDocuments | INDEX (TenantId, DocType, Status, DocDate) | قوائم المستندات |
+| CashboxEntries | INDEX (TenantId, CashboxId, OccurredAt, SequenceNo) | رصيد تاريخي |
+| CashboxEntries | CHECK (Amount > 0) + Direction | صحة الحركة |
+| CashboxLotMovements | INDEX (LotId), (EntryId) | تتبع الاستهلاك |
+| CurrencyLots | INDEX (TenantId, CashboxId, CurrencyCode, UnitsRemaining) | FIFO |
+| PurchaseLines | INDEX (PurchaseDocumentId), (CarId) | تكلفة السيارة/تفصيل الفاتورة |
+| PaymentApplications | INDEX (PaymentDocumentId), (TargetDocumentId) | أرصدة الموردين |
+| CostAllocations | INDEX (CostDocumentId), (AllocationDocumentId), (CarId) | توزيع + تعديلات |
+| VehicleCostComponents | INDEX (CarId, IsReversed, ComponentClass) | LandedCost |
+| JournalEntries | UNIQUE (TenantId, EntryNumber); INDEX (DocumentId) | ترحيل 1:1 |
+| JournalLines | INDEX (EntryId), (AccountId), (CarId) | تقارير |
+| SaleDetails | UNIQUE (CarId) | بيع واحد للسيارة |
+| SubscriptionInvoices | UNIQUE (TenantId, InvoiceNumber) | كما كانت |
+| IdempotencyKeys | UNIQUE (TenantId, Key) | منع التكرار |
+| DocumentCounters | PK (TenantId, DocType) | الترقيم |
 
 ---
 
-## 8. البيانات المبدئية (Seeding)
+## 11. البيانات المبدئية (Seeding)
 
-| الكيان | القيم |
-|-------|-------|
-| `CarStatuses` | 1 Ready · 2 Maintenance · 3 Shipping · 4 Sold |
-| `Permissions` | 23 صلاحية ثابتة (Cars/Maintenance/Customers/Sales/Transactions/Users/Dashboard/Expenses) — انظر `guide.md` §5.2 |
-| `SubscriptionPlans` | Basic (25 سيارة/3 مستخدمين) · Pro (100/10 + مشاركة + ديون) · Business (غير محدود + مصروفات) |
-| `SubscriptionFeatures` | `MAX_CARS, MAX_USERS, MARKETPLACE_PUBLISH, PUBLIC_SHARING, EXPENSES_MODULE, MAINTENANCE_REPORTS` |
-| `PlanFeatures` | مصفوفة الخطط × الميزات حسب جدول `README.md` (الاشتراكات) |
+| القالب | المحتوى |
+|--------|---------|
+| Currencies | LYD(3), USD(2), EUR(2), KRW(0), JPY(0), SAR(2), AED(2), CNY(2), TRY(2) |
+| CarStatuses | 1..4 (كالسابق) |
+| ChartOfAccounts (قالب) | نقد وبنوك، مخزون المركبات، موردون، عملاء، إيرادات المبيعات، تكلفة البضاعة المباعة، مصروفات تشغيلية (بتصنيفات)، عمولات صرافة، فروقات عملة محققة/غير محققة، حقوق ملكية — رصيد افتتاحي |
+| Permissions | كالسابق + صلاحيات مالية (Treasury*, Exchange*, Purchases*, Costs*, Accounting*) |
+| SubscriptionPlans/Features | كما كانت (Basic/Pro/Business + الميزات) |
+| ExpenseCategories | قالب أولي قابل للتعديل لكل معرض |
 
 ---
 
-## 9. ملاحظات تنفيذية
+## 12. ملاحظات تنفيذية
 
-- **الترحيلات:** EF Core Code-First — `schema.sql` مرجع للمراجعة فقط، والترحيلات هي المصدر التنفيذي.
-- **الحذف:** `Cars` و `Expenses` حذف ناعم؛ `Maintenances` تُمنع عند وجود مدفوعات؛ `Features` تُمنع عند الاستخدام؛ `Sales` لا تُحذف أبداً.
-- **المعاملات الذرية:** إنشاء سيارة → معاملة شراء؛ بيع → تحديث سيارة + معاملة دخل؛ صيانة/دفعة/مصروف → معاملة مصروف. كلها داخل `Transaction` واحدة.
-- **الفهارس:** تُراجع بعد أول بيانات حقيقية (Execution Plan) — الفهارس أعلاه نقطة بداية لا نهائية.
+1. `FunctionalAmount` يُخزَّن محسوباً (لا عمود محسوب) — التحقق من التطابق عند الترحيل (`|Original×Rate − Functional| ≤ tolerance`) وفق 07 §10.
+2. `CachedBalance` (إن استُخدم) يُحدَّث في نفس معاملة الإدخال + إجراء إعادة بناء إداري — **ليس مصدراً للحقيقة**.
+3. الأعمدة المالية في المستندات Posted محمية على مستوى EF (لا Update) + اختبارات — لا triggers.
+4. Views تقارير مقترحة (غير جداول): `v_CarCost`, `v_SupplierBalances`, `v_CashboxBalances`, `v_FinancialActivity` (بديل Transactions القديم).
+5. جميع علاقات FK مع `ON DELETE` محافظ (NO ACTION في المالية؛ CASCADE فقط في جداول تفصيل نقية مثل الصور/الهواتف).

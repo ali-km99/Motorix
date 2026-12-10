@@ -11,14 +11,18 @@
 
 | الملف | الوصف |
 |-------|-------|
-| [docs/01-project-plan.md](docs/01-project-plan.md) | خطة المشروع: الرؤية والنطاق والمتطلبات |
-| [docs/02-erd.md](docs/02-erd.md) | ERD احترافي: مخططات Mermaid + قاموس البيانات (32 جدولاً) |
-| [docs/03-implementation-phases.md](docs/03-implementation-phases.md) | خطة التنفيذ على 14 مرحلة (0–13) |
-| [docs/04-architecture-and-stack.md](docs/04-architecture-and-stack.md) | المعمارية والتقنيات والنشر |
+| [docs/01-project-plan.md](docs/01-project-plan.md) | خطة المشروع: الرؤية والنطاق (بما فيه الوحدة المالية) |
+| [docs/02-erd.md](docs/02-erd.md) | ERD احترافي: **49 جدولاً** — مخططات Mermaid + قاموس البيانات + قواعد العمل المالية |
+| [docs/03-implementation-phases.md](docs/03-implementation-phases.md) | خطة التنفيذ: **18 مرحلة (0–17)** ببوابات اختبارات محاسبية |
+| [docs/04-architecture-and-stack.md](docs/04-architecture-and-stack.md) | المعمارية والتقنيات والنشر (Modular Monolith + وحدة Finance) |
 | [docs/05-fixes-vs-legacy.md](docs/05-fixes-vs-legacy.md) | إصلاحات النسخة القديمة (B1–B15 + GAPs) |
-| [docs/schema.sql](docs/schema.sql) | DDL مرجعي (SQL Server) |
+| [docs/06-design-audit.md](docs/06-design-audit.md) | تدقيق التصميم السابق (Deliverable A) |
+| [docs/07-financial-architecture.md](docs/07-financial-architecture.md) | القرارات المالية: خزائن، صرافة، تقييم اللوتات، توزيع، تصحيح، محاسبة (Deliverable B) |
+| [docs/08-scenario-validation.md](docs/08-scenario-validation.md) | 42 سيناريو مالياً بالتحقق المحاسبي (Deliverable F) |
+| [docs/09-change-report.md](docs/09-change-report.md) | تقرير التغيير النهائي (Deliverable G) |
+| [docs/schema.sql](docs/schema.sql) | DDL مرجعي كامل (SQL Server) |
 
-**الحالة:** مسودة للاعتماد — لم يبدأ الكود بعد. بعد الاعتماد نبدأ المرحلة 0 (التأسيس).
+**الحالة:** التصميم المالي مكتمل — بانتظار اعتماد الـ Open Decisions (07 §13) ثم تبدأ المرحلة 0.
 
 ---
 
