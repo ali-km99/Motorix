@@ -29,9 +29,10 @@ Motorix/
 │   │   └── Tenancy/             # ICurrentTenantService من مطالبات JWT
 │   ├── Modules/
 │   │   ├── Identity/            # مصادقة، OTP، مستخدمون، صلاحيات
-│   │   ├── Dealer/              # سيارات، عملاء، مبيعات، صيانة، مصروفات، مشاركة، ملف/توثيق
+│   │   ├── Dealer/              # سيارات، عملاء، مشاركة، ملف/توثيق
+│   │   ├── Finance/             # ⭐ محرّك مستندات، خزائن/لوتات، صرافة، مشتريات، تكاليف/توزيع، صيانة، مصروفات، مبيعات/COGS، قيود
 │   │   ├── Marketplace/         # بحث، دليل، تحليلات، تقييمات، بلاغات
-│   │   └── Platform/            # اشتراكات، فوترة، رقابة، لوحة
+│   │   └── Platform/            # اشتراكات، فوترة (SubscriptionInvoices/Payments)، رقابة، لوحة
 │   ├── Web/                     # Middleware، QR، Swagger/CORS، استضافة ثابتة
 │   └── Tests/                   # عزل، اشتراكات، معمارية
 └── frontend/                    # Vue 3 (core/features/shared)
@@ -70,7 +71,7 @@ Motorix/
 
 - مطالبات JWT: `sub, email, role, jti, iat, tenant_id, is_platform_admin, permission (متكرر), user_type`.
 - أدوار: `Owner / Staff / MarketplaceUser / PlatformAdmin` (+ أسماء قديمة كمرادفات).
-- صلاحيات: 23 صلاحية ثابتة (`CarsView` … `ExpensesDelete`) — المالك يتجاوزها كلها.
+- صلاحيات: أساس 23 صلاحية (`CarsView` … `ExpensesDelete`) **+ صلاحيات مالية** (`TreasuryView/TreasuryManage`, `ExchangeCreate`, `PurchasesManage`, `CostsManage`, `AccountingView`) — العدد النهائي يُعتمد في المرحلة 1؛ المالك يتجاوزها كلها.
 - بوابات اشتراك (`RequiresFeature`): `EXPENSES_MODULE, PUBLIC_SHARING, MAINTENANCE_REPORTS, MARKETPLACE_PUBLISH, MAX_CARS, MAX_USERS`.
 - تغيير الصلاحيات يتطلب إعادة دخول (Claims داخل التوكن) — يُوثق في الواجهة.
 
