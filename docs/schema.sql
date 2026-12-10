@@ -407,14 +407,17 @@ CREATE INDEX IX_VC_CarCost ON VehicleCostComponents (CarId, IsReversed, Componen
 CREATE INDEX IX_VC_Doc ON VehicleCostComponents (SourceDocumentId);
 
 CREATE TABLE LoanDetails (
-    -- قروض/التزامات نقدية أخرى (نطاق أدنى OD-7) — الرصيد المفتوح بند نقدي يُعاد تقييمه
+    -- قروض/التزامات نقدية (النطاق الأدنى الموسّع P-2): مستلم (التزام) / ممنوح (أصل)
+    -- الرصيد المتبقي يُحتسب من الأصل والتسديدات المسجلة — بند نقدي يُعاد تقييمه
+    -- كافٍ لإعادة تقييم أصل القرض المتبقي — وليس نظام تمويل متكاملاً
     LoanDocumentId BIGINT NOT NULL PRIMARY KEY, -- FK → FinancialDocuments (DocType 14)
     TenantId BIGINT NOT NULL,
     CounterpartyName NVARCHAR(200) NOT NULL,
     CounterpartyContact NVARCHAR(200) NULL,
-    LoanType INT NOT NULL DEFAULT 0,            -- 0 Loan, 1 OtherMonetaryObligation
+    LoanType INT NOT NULL DEFAULT 0,            -- 0 Received (التزام), 1 Granted (أصل), 2 OtherMonetaryObligation
     StartDate DATETIME2 NOT NULL,
     MaturityDate DATETIME2 NULL,
+    FxTreatment INT NOT NULL DEFAULT 0,         -- 0 AutoPnL, 1 ManualReview (استثناء معروف — P-1: لا ترحيل آلي)
     Notes NVARCHAR(MAX) NULL,
     CONSTRAINT FK_LD_Doc FOREIGN KEY (LoanDocumentId) REFERENCES FinancialDocuments(Id),
     CONSTRAINT FK_LD_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id)
@@ -697,7 +700,9 @@ CREATE TABLE FxRevaluationLines (
     BookValueFunctional DECIMAL(19,4) NOT NULL,
     ClosingRate DECIMAL(19,8) NOT NULL,
     RevaluedValueFunctional DECIMAL(19,4) NOT NULL,
-    DifferenceFunctional DECIMAL(19,4) NOT NULL, -- ± — إلى فروقات العملة (P&L)
+    DifferenceFunctional DECIMAL(19,4) NOT NULL, -- ± — إلى فروقات العملة (P&L) عند AutoPnL
+    Treatment INT NOT NULL DEFAULT 0,           -- 0 AutoPnL (قيد), 1 ExcludedManualReview (memo فقط — P-1)
+    ExclusionReason NVARCHAR(500) NULL,
     Memo NVARCHAR(500) NULL,
     CONSTRAINT FK_FRL_Run FOREIGN KEY (RunId) REFERENCES FxRevaluationRuns(Id) ON DELETE CASCADE,
     CONSTRAINT FK_FRL_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id),

@@ -163,7 +163,7 @@ erDiagram
 **CostAllocations** — توزيع مستند تكلفة: `CostDocumentId, AllocationDocumentId (الأصلي أو Adjustment), CarId, OriginalAmount (سالب في التعديلات), FunctionalAmount, Method ∈ {Manual, Equal, ByPurchaseValue, ByCount, ByWeight, ByVolume, ByRatio}, RatioValue?, ReversalOfId?, Notes`.
 **VehicleCostComponents** — **دفتر تكلفة السيارة (مصدر الحقيقة)**: `CarId, ComponentClass ∈ {PurchaseBase, AllocatedCost, CapitalizedMaintenance, CapitalizedCommission, CreditNote, PostSaleAdjustment, ManualAdjustment}, SourceDocumentId, CurrencyCode, OriginalAmount, RecognitionRate, FunctionalAmount, RecognizedAt, IsPostSale, IsReversed, ReversalOfComponentId?`.
 `LandedCost = Σ FunctionalAmount (غير المعكوسة، ما عدا PostSaleAdjustment)` — **بسعر المعاملة عند الاعتراف** (لا MWA ولا قيمة لوت — OD-4).
-**LoanDetails** (1:1 مع مستند `Loan` — نطاق أدنى OD-7): `CounterpartyName, CounterpartyContact?, LoanType ∈ {Loan, OtherMonetaryObligation}, StartDate, MaturityDate?, Notes` — التسديد عبر `PaymentApplications`؛ الرصيد المفتوح **بند نقدي يُعاد تقييمه**.
+**LoanDetails** (1:1 مع مستند `Loan` — النطاق الأدنى الموسّع P-2): `CounterpartyName, CounterpartyContact?, LoanType ∈ {Received [مستلم — التزام], Granted [ممنوح — أصل], OtherMonetaryObligation}, StartDate, MaturityDate?, FxTreatment ∈ {AutoPnL, ManualReview} [P-1], Notes` — أصل المبلغ/تاريخ الاعتراف/سعر الصرف من رأس المستند؛ **الرصيد المتبقي يُحتسب** (أصل − التسديدات المسجلة عبر `PaymentApplications`) بالعملة الأجنبية؛ التسديدات عبر محرك الدفع والخزينة (المبلغ المخصص لخفض الأصل محدد)؛ الرصيد المتبقي **بند نقدي يُعاد تقييمه** (ItemType=Loan) مع الاحتفاظ بسعر قبل/بعد والفرق والفترة والقيد والمستخدم والمستندات؛ **الفوائد المستحقة تُثبت كبنود منفصلة يدوية** (مستندات مستقلة) وتدخل نطاق إعادة التقييم حسب طبيعتها — بلا محرك آلي للفوائد. **النطاق كافٍ لإعادة تقييم أصل القرض المتبقي — وليس نظاماً متكاملاً لإدارة التمويل** (بلا جدولة أقساط آلية/فوائد آلية/إطفاء آلي/إدارة تمويل متقدمة).
 
 ---
 
@@ -209,7 +209,7 @@ erDiagram
 **DocumentAttachments** — مستند مؤيد (OD-3): `DocumentId, FileUrl, Description, UploadedByUserId, CreatedAt`.
 **FxRevaluationRuns** — عملية إعادة تقييم (OD-2/OD-7): `TenantId, AccountingPeriodId, ClosingDate, Status ∈ {Preview, Posted, Reversed}, DocumentId? (قيد Revaluation المرتبط), ReversalOfRunId?, ReplacedByRunId?, CreatedByUserId, PostedAt, Notes` — UNIQUE Posted لكل فترة (منع التكرار).
 **FxRevaluationRates** — أسعار الإقفال لكل عملة في العملية: `RunId, CurrencyCode, ClosingRate (19,8)` — UNIQUE(RunId, CurrencyCode).
-**FxRevaluationLines** — **سجل النتائج الكامل**: `RunId, ItemType ∈ {Cashbox, Receivable, Payable, Loan, Other}, ItemReferenceId (خزينة/مستند), CurrencyCode, ForeignUnits, BookRate, BookValueFunctional, ClosingRate, RevaluedValueFunctional, DifferenceFunctional, Memo`.
+**FxRevaluationLines** — **سجل النتائج الكامل**: `RunId, ItemType ∈ {Cashbox, Receivable, Payable, Loan, Other}, ItemReferenceId (خزينة/مستند), CurrencyCode, ForeignUnits, BookRate, BookValueFunctional, ClosingRate, RevaluedValueFunctional, DifferenceFunctional, Treatment ∈ {AutoPnL, ExcludedManualReview} [P-1], ExclusionReason?, Memo` — أسطر `ExcludedManualReview` تُحفظ بفروقها كـ memo **دون قيد**.
 **IdempotencyKeys** — منع تكرار الطلبات.
 **DocumentCounters** — `(TenantId, DocType)` → `NextNumber`.
 
@@ -252,13 +252,21 @@ erDiagram
 - **BR-P2 (OD-2):** لا إقفال مزدوج لنفس الفترة (قيد فريد + حالة).
 - **BR-P3 (OD-2/OD-7):** إعادة التقييم تشمل **كل البنود النقدية (أصول والتزامات) بالعملات الأجنبية**: خزائن + AR + AP مفتوحة (شراء/شحن/جمارك/مصروفات) + قروض/التزامات نقدية — وفق تصنيف IAS 21. **البنود غير النقدية لا تُعاد تقييم**: مخزون السيارات والدفعات المقدمة مقابل سيارات/خدمات. **المثال الإلزامي (SC-50):** التزام شراء سيارة 20,000,000 KRW غير مسدد ← يُعاد تقييم الالتزام نهاية الفترة، وتبقى تكلفة السيارة التاريخية دون تغيير.
 - **BR-P4 (OD-7):** كل عملية إعادة تقييم تُوثق بسجل كامل (Run + Rates لكل عملة + Line لكل بند) + معاينة قبل الترحيل + قيود متوازنة + **منع تكرار التقييم للفترة نفسها**؛ التصحيح بعكس/إعادة إصدار وفق قواعد الفترات.
-- **BR-P5 (OD-7):** فروقات إعادة التقييم تُسجَّل في أرباح/خسائر فروقات العملة (IAS 21) — الاستثناءات المحاسبية (IAS 23/التوحطات) موثقة كملاحظات غير منفذة في الإصدار الأول (النقطة P-1).
+- **BR-P5 (P-1):** فروقات التسوية/إعادة تقييم البنود النقدية تُسجَّل **افتراضياً في أرباح/خسائر فروقات العملة**؛ **محاسبة التحوط (IFRS 9) ورسملة فروقات الاقتراض (IAS 23) خارج الدعم الآلي** — والنظام لا يدّعي تغطية جميع الاستثناءات المحاسبية (القيد مفصح عنه في السياسة والوثائق).
+- **BR-P6 (P-1):** حالة معروفة تنطبق عليها المعالجتان الاستثنائيتان **لا تُرحَّل آلياً كحالة عادية** — تُستثنى من الترحيل الآلي (`FxTreatment=ManualReview` على البند أو `ExcludedManualReview` على السطر مع سبب) وتُحال إلى **مراجعة محاسبية ومعالجة يدوية موثقة** (سبب + مستند + مستخدم)؛ الفروقات المستثناة تُحفظ في سجل النتائج كـ memo دون قيد.
 
 ### 9.5 قواعد العملاء والأقساط (OD-5)
 - **BR-D1:** رصيد العميل المستحق = مجموع بيعه المُرحَّل − مجموع إسندات تحصيلاته — مشتق لا مخزن.
 - **BR-D2:** الدفعات تُسنَد للمبيعات أو للأقساط (`TargetInstallmentId`)؛ تواريخ الاستحقاق على المستندات/الأقساط محفوظة كأساس لـ Aging مستقبلاً.
 
-### 9.6 قواعد العزل
+### 9.6 قواعد القروض (P-2 — النطاق الأدنى الموسّع)
+- **BR-L1:** القرض يُسجَّل بنوعه: **مستلم (التزام)** أو **ممنوح (أصل)** أو التزام نقدي آخر — مع الطرف/العملة/أصل المبلغ/تاريخ الاعتراف/سعر الصرف/الاستحقاق.
+- **BR-L2:** الرصيد المتبقي بالعملة الأجنبية **يُحتسب** من أصل المبلغ والتسديدات المسجلة (لا حقل مخزن مصدري).
+- **BR-L3:** التسديدات تمر بمحرك الدفع والخزينة مع تحديد الجزء المخصص لخفض الأصل.
+- **BR-L4:** الرصيد المتبقي **بند نقدي يُعاد تقييمه** نهاية الفترة (ItemType=Loan) وفق سياسة P-1، مع حفظ (سعر قبل/بعد، الفرق، الفترة، القيد، المستخدم، المستندات) في سجل النتائج.
+- **BR-L5:** الفوائد تُثبت كبنود منفصلة يدوية (لا محرك آلي) وتدخل نطاق إعادة التقييم حسب طبيعتها؛ **النطاق كافٍ لإعادة تقييم أصل القرض المتبقي — وليس نظام تمويل متكاملاً** (بلا جدولة آلية/فوائد آلية/إطفاء آلي).
+
+### 9.7 قواعد العزل
 - **BR-T1:** كل جدول مالي يحمل TenantId + فهارس مركبة.
 - **BR-T2:** تحويل/إسناد بين معرضين مستحيل.
 - **BR-T3:** الترقيم واللوتات فريدة داخل Tenant فقط.
