@@ -85,7 +85,9 @@ public class ModelParityTests
     {
         using var db = ModelOnlyDb();
         var fd = db.Model.FindEntityType(typeof(FinancialDocuments))!;
-        Assert.True(fd.FindProperty(nameof(FinancialDocuments.RowVersion))!.IsRowVersion());
+        var rowVersion = fd.FindProperty(nameof(FinancialDocuments.RowVersion))!;
+        Assert.Equal("rowversion", rowVersion.GetColumnType());
+        Assert.True(rowVersion.IsConcurrencyToken);
 
         var users = db.Model.FindEntityType(typeof(Users))!;
         Assert.Equal(ValueGenerated.OnAdd, users.FindProperty(nameof(Users.Id))!.ValueGenerated);
