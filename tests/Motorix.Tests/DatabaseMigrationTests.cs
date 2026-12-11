@@ -48,7 +48,7 @@ public class DatabaseMigrationTests
         }
 
         var tableCount = await db.Database
-            .SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sys.tables WHERE is_ms_shipped = 0")
+            .SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sys.tables WHERE is_ms_shipped = 0 AND name <> '__EFMigrationsHistory'")
             .SingleAsync();
         Assert.Equal(55, tableCount);
 

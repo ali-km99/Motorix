@@ -23,8 +23,13 @@ jobs:
         run: dotnet test tests/Motorix.Tests/Motorix.Tests.csproj -c Release --no-build --filter "Category!=Integration" --logger "trx;LogFileName=unit.trx"
       - name: EF migration script (validates snapshot + migration)
         run: |
-          dotnet tool install --global dotnet-ef
-          dotnet ef migrations script --idempotent -p src/Infrastructure/Motorix.Infrastructure -s src/Web/Motorix.Web -c Release -o artifacts/motorix-init.sql --no-build
+          set -o pipefail
+          dotnet tool install --global dotnet-ef --version 8.0.11
+          export PATH="$PATH:$HOME/.dotnet/tools"
+          if ! dotnet ef migrations script --idempotent -p src/Infrastructure/Motorix.Infrastructure -s src/Web/Motorix.Web -c Release -o artifacts/motorix-init.sql --no-build 2>&1 | tee /tmp/ef.log; then
+            tail -25 /tmp/ef.log | sed 's/^/::error::/'
+            exit 1
+          fi
       - name: Upload init script
         uses: actions/upload-artifact@v4
         with:
@@ -51,4 +56,9 @@ jobs:
         with:
           dotnet-version: 8.0.x
       - name: Integration tests
-        run: dotnet test tests/Motorix.Tests/Motorix.Tests.csproj -c Release --filter "Category=Integration"
+        run: |
+          set -o pipefail
+          if ! dotnet test tests/Motorix.Tests/Motorix.Tests.csproj -c Release --filter "Category=Integration" 2>&1 | tee /tmp/it.log; then
+            tail -30 /tmp/it.log | sed 's/^/::error::/'
+            exit 1
+          fi
