@@ -23,7 +23,7 @@
 | [docs/10-financial-api-contract.md](docs/10-financial-api-contract.md) | عقد API مالي مبدئي (OD-6) |
 | [docs/schema.sql](docs/schema.sql) | DDL مرجعي كامل (SQL Server — 55 جدولاً) |
 
-**الحالة:** التصميم المالي مكتمل وكل القرارات (OD-1…OD-7 + P-1/P-2) معتمدة ومُدمجة — **لا قرارات مفتوحة**. التنفيذ يبدأ بأمرك الصريح (المرحلة 0).
+**الحالة:** التصميم مكتمل والقرارات كلها معتمدة (OD-1…OD-7 + P-1/P-2) — **المرحلة 0 (التأسيس) منفّذة**: حلول .NET 8 Modular Monolith، نموذج EF Core 8 (55 جدولاً من `docs/schema.sql` عبر توليد آلي)، Migration ابتدائي + Seed (02 §11)، اتفاقيات (غلاف API + أخطاء موحدة + ترقيم + تسجيل)، اختبارات XUnit + تحقق اتساق التصميم↔الكود، وCI أخضر ✅ (build + format + unit tests + سكربت ترحيل SQL + ترحيل كامل على SQL Server 2022 فارغ: 55 جدولاً + Seed).
 
 ---
 
@@ -38,3 +38,27 @@
 ## 📄 الترخيص
 
 جميع الحقوق محفوظة © 2026 — Motorix.
+
+
+---
+
+## 🚀 التشغيل المحلي (المرحلة 0)
+
+```bash
+# 1) قاعدة البيانات
+docker compose up -d          # SQL Server 2022 على :1433
+
+# 2) الـ API (يُرحِّل المخطط ويُزرع البيانات تلقائياً عند الإقلاع)
+dotnet run --project src/Web/Motorix.Web     # http://localhost:5080
+
+# 3) الاختبارات
+dotnet test tests/Motorix.Tests/Motorix.Tests.csproj --filter "Category!=Integration"
+
+# التحقق من الترحيل على DB فارغة (يحتاج SQL Server):
+MOTORIX_TEST_SQLSERVER="Server=localhost,1433;User Id=sa;Password=Your_strong_password123;TrustServerCertificate=True;Encrypt=False" \
+  dotnet test tests/Motorix.Tests/Motorix.Tests.csproj --filter "Category=Integration"
+```
+
+**توليد نموذج EF:** أي تعديل على `docs/schema.sql` يُولَّد بعده الكود عبر `python3 tools/gen_ef_model.py` (كيانات + DbContext + Migration + Snapshot) — الاختبار `ModelParityTests` يفرض التطابق (55 جدولاً).
+
+> ملاحظة: قوائم «كالسابق» (guide.md §5.2 — **ملف مفقود**) للصلاحيات الـ23 وشبكة الميزات وحالات السيارات تُستكمل في المراحل 1/3؛ الحالية مبدئية موسومة في الكود.

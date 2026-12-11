@@ -1,0 +1,49 @@
+# Motorix editor conventions (Phase 0)
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{csproj,props,targets,sln,json,yml,yaml,config,md}]
+indent_size = 2
+
+[*.cs]
+# StyleCop — مفعَّل كتحذيرات؛ القواعد التالية مطفأة (توليد آلي + أسلوب المشروع)
+dotnet_analyzer_diagnostic.category-StyleCop.CSharp.DocumentationRules.severity = none
+dotnet_diagnostic.SA1633.severity = none
+dotnet_diagnostic.SA1600.severity = none
+dotnet_diagnostic.SA1601.severity = none
+dotnet_diagnostic.SA1602.severity = none
+dotnet_diagnostic.SA1604.severity = none
+dotnet_diagnostic.SA1615.severity = none
+dotnet_diagnostic.SA1618.severity = none
+dotnet_diagnostic.SA1636.severity = none
+dotnet_diagnostic.SA1101.severity = none
+dotnet_diagnostic.SA1200.severity = none
+dotnet_diagnostic.SA1201.severity = none
+dotnet_diagnostic.SA1202.severity = none
+dotnet_diagnostic.SA1204.severity = none
+dotnet_diagnostic.SA1208.severity = none
+dotnet_diagnostic.SA1210.severity = none
+dotnet_diagnostic.SA1309.severity = none
+dotnet_diagnostic.SA1313.severity = none
+dotnet_diagnostic.SA1503.severity = none
+dotnet_diagnostic.SA1513.severity = none
+dotnet_diagnostic.SA1516.severity = none
+dotnet_diagnostic.SA1518.severity = none
+dotnet_diagnostic.SA1028.severity = none
+
+# الكود المولَّد آلياً (tools/gen_ef_model.py) — لا يمسّه المُنسِّق
+[**/Migrations/*.cs]
+generated_code = true
+
+[**/Entities/*.cs]
+generated_code = true
+
+[src/Infrastructure/Motorix.Infrastructure/Persistence/MotorixDbContext.cs]
+generated_code = true

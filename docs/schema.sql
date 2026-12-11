@@ -497,7 +497,7 @@ CREATE TABLE InstallmentSchedules (
     Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     TenantId BIGINT NOT NULL,
     TargetDocumentId BIGINT NOT NULL,           -- بيع أو شراء
-    LineNo INT NOT NULL,
+    [LineNo] INT NOT NULL,
     DueDate DATETIME2 NOT NULL,
     OriginalAmount DECIMAL(19,4) NOT NULL,
     FunctionalAmount DECIMAL(19,4) NOT NULL,
@@ -593,7 +593,7 @@ CREATE TABLE JournalLines (
     Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     TenantId BIGINT NOT NULL,
     EntryId BIGINT NOT NULL,
-    LineNo INT NOT NULL,
+    [LineNo] INT NOT NULL,
     AccountId BIGINT NOT NULL,
     Debit DECIMAL(19,4) NOT NULL DEFAULT 0,
     Credit DECIMAL(19,4) NOT NULL DEFAULT 0,
@@ -615,7 +615,7 @@ CREATE TABLE JournalLines (
         (Debit >= 0 AND Credit >= 0) AND NOT (Debit > 0 AND Credit > 0)
     )
 );
-CREATE INDEX IX_JL_Entry ON JournalLines (EntryId, LineNo);
+CREATE INDEX IX_JL_Entry ON JournalLines (EntryId, [LineNo]);
 CREATE INDEX IX_JL_Account ON JournalLines (TenantId, AccountId);
 CREATE INDEX IX_JL_Car ON JournalLines (CarId);
 
@@ -714,16 +714,16 @@ CREATE INDEX IX_FRL_Item ON FxRevaluationLines (ItemType, ItemReferenceId);
 CREATE TABLE IdempotencyKeys (
     Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     TenantId BIGINT NOT NULL,
-    Key NVARCHAR(100) NOT NULL,
+    [Key] NVARCHAR(100) NOT NULL,
     Endpoint NVARCHAR(200) NOT NULL,
     RequestHash NVARCHAR(128) NOT NULL,
     DocumentId BIGINT NULL,
-    ResponseSnapshot NV(MAX) NULL,
+    ResponseSnapshot NVARCHAR(MAX) NULL,
     CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
     ExpiresAt DATETIME2 NOT NULL,
     CONSTRAINT FK_IK_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id)
 );
-CREATE UNIQUE INDEX IX_IK_Key ON IdempotencyKeys (TenantId, Key);
+CREATE UNIQUE INDEX IX_IK_Key ON IdempotencyKeys (TenantId, [Key]);
 
 CREATE TABLE DocumentCounters (
     TenantId BIGINT NOT NULL,
