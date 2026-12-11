@@ -26,7 +26,7 @@ jobs:
           set -o pipefail
           dotnet tool install --global dotnet-ef --version 8.0.11
           export PATH="$PATH:$HOME/.dotnet/tools"
-          if ! dotnet ef migrations script --idempotent -p src/Infrastructure/Motorix.Infrastructure -s src/Web/Motorix.Web -o artifacts/motorix-init.sql 2>&1 | tee /tmp/ef.log; then
+          if ! dotnet ef migrations script --idempotent -p src/Infrastructure/Motorix.Infrastructure -s src/Infrastructure/Motorix.Infrastructure -o artifacts/motorix-init.sql 2>&1 | tee /tmp/ef.log; then
             tail -25 /tmp/ef.log | sed 's/^/::error::/'
             exit 1
           fi
