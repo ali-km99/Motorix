@@ -718,7 +718,7 @@ CREATE TABLE IdempotencyKeys (
     Endpoint NVARCHAR(200) NOT NULL,
     RequestHash NVARCHAR(128) NOT NULL,
     DocumentId BIGINT NULL,
-    ResponseSnapshot NV(MAX) NULL,
+    ResponseSnapshot NVARCHAR(MAX) NULL,
     CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
     ExpiresAt DATETIME2 NOT NULL,
     CONSTRAINT FK_IK_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id)

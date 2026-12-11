@@ -89,6 +89,8 @@ graph TD
 **المهام:** هيكل `BuildingBlocks / Infrastructure / Modules/{Identity,Dealer,Treasury?,Marketplace,Platform} / Web / Tests` (وحدة Treasury داخل Dealer أو مستقلة — يُحسم في الكود بحسب اتجاهات EF)؛ اتفاقيات (غلاف API موحد، أخطاء موحدة، ترقيم، تسجيل)؛ DB + Migrations + Seed: **Currencies, CarStatuses, ChartOfAccounts template, Permissions, Plans**.
 **DoD:** `dotnet build/test` + ترحيل على DB فارغة + CI أخضر.
 
+> **قرار التنفيذ (11 ديسمبر 2026):** وحدة Treasury **مستقلة** (محرك الخزائن/الدفع مشترك بين عدة وحدات — لا تُضمَّن في Dealer). الأسماء التفصيلية للجداول تحمل نفس أسماء `docs/schema.sql`؛ الكود يُولَّد آلياً منها (`tools/gen_ef_model.py`).
+
 ### المرحلة 1 — الهوية والعزل
 كالقديمة + صلاحيات مالية (`TreasuryView/TreasuryManage`, `ExchangeCreate`, `PurchasesManage`, `CostsManage`, `AccountingView`) + `FunctionalCurrencyCode` على المعرض عند التسجيل.
 **DoD:** اختبارات عزل + لا TenantId من العميل.

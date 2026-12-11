@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-test:
+    name: Build · Format · Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore Motorix.sln
+      - name: Build
+        run: dotnet build Motorix.sln -c Release --no-restore
+      - name: Format (whitespace)
+        run: dotnet format whitespace Motorix.sln --verify-no-changes
+      - name: Unit tests
+        run: dotnet test tests/Motorix.Tests/Motorix.Tests.csproj -c Release --no-build --filter "Category!=Integration" --logger "trx;LogFileName=unit.trx"
+      - name: EF migration script (validates snapshot + migration)
+        run: |
+          dotnet tool install --global dotnet-ef
+          dotnet ef migrations script --idempotent -p src/Infrastructure/Motorix.Infrastructure -s src/Web/Motorix.Web -c Release -o artifacts/motorix-init.sql --no-build
+      - name: Upload init script
+        uses: actions/upload-artifact@v4
+        with:
+          name: motorix-init-sql
+          path: artifacts/motorix-init.sql
+
+  integration:
+    name: Migrate on empty SQL Server
+    runs-on: ubuntu-latest
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "Your_strong_password123"
+          MSSQL_PID: "Developer"
+        ports:
+          - "1433:1433"
+    env:
+      MOTORIX_TEST_SQLSERVER: "Server=localhost,1433;User Id=sa;Password=Your_strong_password123;TrustServerCertificate=True;Encrypt=False"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Integration tests
+        run: dotnet test tests/Motorix.Tests/Motorix.Tests.csproj -c Release --filter "Category=Integration"
