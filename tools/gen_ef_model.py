@@ -194,7 +194,7 @@ def parse_schema(path):
 
 
 def split_cols(text):
-    return [c.strip() for c in text.split(",") if c.strip()]
+    return [c.strip().strip("[]") for c in text.split(",") if c.strip()]
 
 
 def add_fk(tbl, name, cols, ref_table, ref_cols, on_delete, tables):
@@ -262,7 +262,7 @@ def parse_table(stmt, tables):
 
 
 def parse_column(t, part):
-    m = re.match(r"^(\w+)\s+([A-Z]+\d*(?:\((?:MAX|\d+(?:,\d+)?)\))?)(.*)$", part)
+    m = re.match(r"^\[?(\w+)\]?\s+([A-Z]+\d*(?:\((?:MAX|\d+(?:,\d+)?)\))?)(.*)$", part)
     if not m:
         die(f"bad column in {t.name}: {part}")
     name = m.group(1)
@@ -298,7 +298,7 @@ def parse_index(stmt, tables, indexes):
     filter_sql = m.group(6).strip() if m.group(6) else None
     cols, descending = [], []
     for c in split_cols(cols_sql):
-        cm = re.match(r"^(\w+)(\s+DESC)?$", c, re.I)
+        cm = re.match(r"^\[?(\w+)\]?((?:\s+DESC)?)$", c, re.I)
         if not cm:
             die(f"bad index column: {c}")
         cols.append(cm.group(1))

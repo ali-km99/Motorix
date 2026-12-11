@@ -512,7 +512,7 @@ public partial class InitialCreate : Migration
             Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
             TenantId BIGINT NOT NULL,
             TargetDocumentId BIGINT NOT NULL,           -- بيع أو شراء
-            LineNo INT NOT NULL,
+            [LineNo] INT NOT NULL,
             DueDate DATETIME2 NOT NULL,
             OriginalAmount DECIMAL(19,4) NOT NULL,
             FunctionalAmount DECIMAL(19,4) NOT NULL,
@@ -608,7 +608,7 @@ public partial class InitialCreate : Migration
             Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
             TenantId BIGINT NOT NULL,
             EntryId BIGINT NOT NULL,
-            LineNo INT NOT NULL,
+            [LineNo] INT NOT NULL,
             AccountId BIGINT NOT NULL,
             Debit DECIMAL(19,4) NOT NULL DEFAULT 0,
             Credit DECIMAL(19,4) NOT NULL DEFAULT 0,
@@ -630,7 +630,7 @@ public partial class InitialCreate : Migration
                 (Debit >= 0 AND Credit >= 0) AND NOT (Debit > 0 AND Credit > 0)
             )
         );
-        CREATE INDEX IX_JL_Entry ON JournalLines (EntryId, LineNo);
+        CREATE INDEX IX_JL_Entry ON JournalLines (EntryId, [LineNo]);
         CREATE INDEX IX_JL_Account ON JournalLines (TenantId, AccountId);
         CREATE INDEX IX_JL_Car ON JournalLines (CarId);
 
@@ -729,7 +729,7 @@ public partial class InitialCreate : Migration
         CREATE TABLE IdempotencyKeys (
             Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
             TenantId BIGINT NOT NULL,
-            Key NVARCHAR(100) NOT NULL,
+            [Key] NVARCHAR(100) NOT NULL,
             Endpoint NVARCHAR(200) NOT NULL,
             RequestHash NVARCHAR(128) NOT NULL,
             DocumentId BIGINT NULL,
@@ -738,7 +738,7 @@ public partial class InitialCreate : Migration
             ExpiresAt DATETIME2 NOT NULL,
             CONSTRAINT FK_IK_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id)
         );
-        CREATE UNIQUE INDEX IX_IK_Key ON IdempotencyKeys (TenantId, Key);
+        CREATE UNIQUE INDEX IX_IK_Key ON IdempotencyKeys (TenantId, [Key]);
 
         CREATE TABLE DocumentCounters (
             TenantId BIGINT NOT NULL,
