@@ -23,7 +23,7 @@
 | [docs/10-financial-api-contract.md](docs/10-financial-api-contract.md) | عقد API مالي مبدئي (OD-6) |
 | [docs/schema.sql](docs/schema.sql) | DDL مرجعي كامل (SQL Server — 55 جدولاً) |
 
-**الحالة:** التصميم مكتمل والقرارات كلها معتمدة (OD-1…OD-7 + P-1/P-2) — **المرحلة 0 (التأسيس) منفّذة**: حلول .NET 8 Modular Monolith، نموذج EF Core 8 (55 جدولاً من `docs/schema.sql` عبر توليد آلي)، Migration ابتدائي + Seed (02 §11)، اتفاقيات (غلاف API + أخطاء موحدة + ترقيم + تسجيل)، اختبارات XUnit + تحقق اتساق التصميم↔الكود، وCI (build/format/tests + ترحيل على SQL Server فارغ).
+**الحالة:** التصميم مكتمل والقرارات كلها معتمدة (OD-1…OD-7 + P-1/P-2) — **المرحلة 0 (التأسيس) منفّذة**: حلول .NET 8 Modular Monolith، نموذج EF Core 8 (55 جدولاً من `docs/schema.sql` عبر توليد آلي)، Migration ابتدائي + Seed (02 §11)، اتفاقيات (غلاف API + أخطاء موحدة + ترقيم + تسجيل)، اختبارات XUnit + تحقق اتساق التصميم↔الكود، وCI أخضر ✅ (build + format + unit tests + سكربت ترحيل SQL + ترحيل كامل على SQL Server 2022 فارغ: 55 جدولاً + Seed).
 
 ---
 
