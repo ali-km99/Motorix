@@ -1,0 +1,64 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Motorix.BuildingBlocks", "src\BuildingBlocks\Motorix.BuildingBlocks\Motorix.BuildingBlocks.csproj", "{00001000-0000-4000-8000-000000ABC000}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Motorix.Infrastructure", "src\Infrastructure\Motorix.Infrastructure\Motorix.Infrastructure.csproj", "{00001001-0000-4000-8000-000000ABC001}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Motorix.Modules.Identity", "src\Modules\Motorix.Modules.Identity\Motorix.Modules.Identity.csproj", "{00001002-0000-4000-8000-000000ABC002}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Motorix.Modules.Dealer", "src\Modules\Motorix.Modules.Dealer\Motorix.Modules.Dealer.csproj", "{00001003-0000-4000-8000-000000ABC003}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Motorix.Modules.Treasury", "src\Modules\Motorix.Modules.Treasury\Motorix.Modules.Treasury.csproj", "{00001004-0000-4000-8000-000000ABC004}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Motorix.Modules.Marketplace", "src\Modules\Motorix.Modules.Marketplace\Motorix.Modules.Marketplace.csproj", "{00001005-0000-4000-8000-000000ABC005}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Motorix.Modules.Platform", "src\Modules\Motorix.Modules.Platform\Motorix.Modules.Platform.csproj", "{00001006-0000-4000-8000-000000ABC006}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Motorix.Web", "src\Web\Motorix.Web\Motorix.Web.csproj", "{00001007-0000-4000-8000-000000ABC007}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Motorix.Tests", "tests\Motorix.Tests\Motorix.Tests.csproj", "{00001008-0000-4000-8000-000000ABC008}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{00001000-0000-4000-8000-000000ABC000}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{00001000-0000-4000-8000-000000ABC000}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{00001000-0000-4000-8000-000000ABC000}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{00001000-0000-4000-8000-000000ABC000}.Release|Any CPU.Build.0 = Release|Any CPU
+		{00001001-0000-4000-8000-000000ABC001}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{00001001-0000-4000-8000-000000ABC001}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{00001001-0000-4000-8000-000000ABC001}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{00001001-0000-4000-8000-000000ABC001}.Release|Any CPU.Build.0 = Release|Any CPU
+		{00001002-0000-4000-8000-000000ABC002}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{00001002-0000-4000-8000-000000ABC002}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{00001002-0000-4000-8000-000000ABC002}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{00001002-0000-4000-8000-000000ABC002}.Release|Any CPU.Build.0 = Release|Any CPU
+		{00001003-0000-4000-8000-000000ABC003}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{00001003-0000-4000-8000-000000ABC003}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{00001003-0000-4000-8000-000000ABC003}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{00001003-0000-4000-8000-000000ABC003}.Release|Any CPU.Build.0 = Release|Any CPU
+		{00001004-0000-4000-8000-000000ABC004}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{00001004-0000-4000-8000-000000ABC004}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{00001004-0000-4000-8000-000000ABC004}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{00001004-0000-4000-8000-000000ABC004}.Release|Any CPU.Build.0 = Release|Any CPU
+		{00001005-0000-4000-8000-000000ABC005}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{00001005-0000-4000-8000-000000ABC005}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{00001005-0000-4000-8000-000000ABC005}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{00001005-0000-4000-8000-000000ABC005}.Release|Any CPU.Build.0 = Release|Any CPU
+		{00001006-0000-4000-8000-000000ABC006}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{00001006-0000-4000-8000-000000ABC006}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{00001006-0000-4000-8000-000000ABC006}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{00001006-0000-4000-8000-000000ABC006}.Release|Any CPU.Build.0 = Release|Any CPU
+		{00001007-0000-4000-8000-000000ABC007}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{00001007-0000-4000-8000-000000ABC007}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{00001007-0000-4000-8000-000000ABC007}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{00001007-0000-4000-8000-000000ABC007}.Release|Any CPU.Build.0 = Release|Any CPU
+		{00001008-0000-4000-8000-000000ABC008}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{00001008-0000-4000-8000-000000ABC008}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{00001008-0000-4000-8000-000000ABC008}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{00001008-0000-4000-8000-000000ABC008}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
