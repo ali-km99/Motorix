@@ -385,7 +385,7 @@ def emit_fluent_body_v2(tables, indent_unit="    "):
     I1 = indent_unit * 3
     I2 = I1 + indent_unit
     I3 = I2 + indent_unit
-    out = [f'{I1}modelBuilder.HasAnnotation("ProductVersion", "8.0.11");', ""]
+    out = [f'{I1}modelBuilder.HasAnnotation("ProductVersion", "10.0.10");', ""]
     for tname in sorted(tables):
         t = tables[tname]
         full = entity_full(tname)

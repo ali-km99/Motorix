@@ -1152,7 +1152,7 @@ public partial class InitialCreate : Migration
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
-            modelBuilder.HasAnnotation("ProductVersion", "8.0.11");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.10");
 
             modelBuilder.Entity<Motorix.Modules.Dealer.Entities.AccountingPeriods>(entity =>
             {
