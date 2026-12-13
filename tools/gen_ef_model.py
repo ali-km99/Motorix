@@ -610,9 +610,7 @@ def emit_sln():
 CSPROJ = """<Project Sdk="{sdk}">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- TargetFramework/Nullable/ImplicitUsings تأتي من Directory.Build.props (مصدر واحد) -->
     <RootNamespace>{ns}</RootNamespace>
     <AssemblyName>{ns}</AssemblyName>
   </PropertyGroup>
