@@ -92,8 +92,10 @@ graph TD
 > **قرار التنفيذ (11 ديسمبر 2026):** وحدة Treasury **مستقلة** (محرك الخزائن/الدفع مشترك بين عدة وحدات — لا تُضمَّن في Dealer). الأسماء التفصيلية للجداول تحمل نفس أسماء `docs/schema.sql`؛ الكود يُولَّد آلياً منها (`tools/gen_ef_model.py`).
 
 ### المرحلة 1 — الهوية والعزل
-كالقديمة + صلاحيات مالية (`TreasuryView/TreasuryManage`, `ExchangeCreate`, `PurchasesManage`, `CostsManage`, `AccountingView`) + `FunctionalCurrencyCode` على المعرض عند التسجيل.
+كالقديمة + صلاحيات مالية (`TreasuryView/TreasuryManage`, `ExchangeCreate`, `PurchasesManage`, `CostsManage`, `AccountingView`, `CogsAdjust`) + `FunctionalCurrencyCode` على المعرض عند التسجيل.
 **DoD:** اختبارات عزل + لا TenantId من العميل.
+
+> **الحالة (14 ديسمبر 2026): منفَّذة ✅.** مصفوفة الصلاحيات (23 أساسية + 7 مالية = 30) اعتُمدت كما هي؛ التفاصيل ونقاط النهاية ودليل DoD في `docs/09-change-report.md` ملحق 6.
 
 ### المرحلة 2 — النواة المالية ⭐ (جديدة)
 **المهام:**

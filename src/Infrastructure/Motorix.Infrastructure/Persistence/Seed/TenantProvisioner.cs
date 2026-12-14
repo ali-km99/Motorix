@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Motorix.BuildingBlocks.Abstractions;
 using Motorix.BuildingBlocks.Constants;
 using Motorix.Modules.Dealer.Entities;
 
@@ -8,8 +9,18 @@ namespace Motorix.Infrastructure.Persistence.Seed;
 /// تجهيز بيانات المستأجر عند الإنشاء (02 §11):
 /// دليل حسابات قالب + فترة جارية مفتوحة + تصنيفات مصروفات.
 /// </summary>
-public static class TenantProvisioner
+public sealed class TenantProvisionerService : ITenantProvisioner
 {
+    private readonly MotorixDbContext _db;
+
+    public TenantProvisionerService(MotorixDbContext db)
+    {
+        _db = db;
+    }
+
+    public Task ProvisionAsync(long tenantId, CancellationToken cancellationToken = default) =>
+        ProvisionAsync(_db, tenantId, cancellationToken);
+
     /// <summary>قالب دليل الحسابات (02 §11): نقد، مخزون، عملاء، موردون، إيرادات، COGS، مصروفات، عمولات، فروقات عملة، حقوق ملكية.</summary>
     public static readonly (string Code, string Name, int AccountType, int NormalSide)[] ChartTemplate =
     {
@@ -39,7 +50,7 @@ public static class TenantProvisioner
         "أخرى",
     };
 
-    public static async Task ProvisionAsync(MotorixDbContext db, long tenantId, CancellationToken ct = default)
+    private static async Task ProvisionAsync(MotorixDbContext db, long tenantId, CancellationToken ct = default)
     {
         if (!await db.Set<ChartOfAccounts>().AnyAsync(c => c.TenantId == tenantId, ct))
         {

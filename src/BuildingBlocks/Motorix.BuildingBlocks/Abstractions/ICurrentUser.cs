@@ -6,4 +6,10 @@ public interface ICurrentUser
     long? UserId { get; }
 
     bool HasPermission(string code);
+
+    /// <summary>يرفع ForbiddenException إذا لم يكن هناك مستخدم مصادق.</summary>
+    long RequireUserId();
+
+    /// <summary>يرفع ForbiddenException إذا لم يكن هناك مستخدم مصادق.</summary>
+    long RequireUserId();
 }

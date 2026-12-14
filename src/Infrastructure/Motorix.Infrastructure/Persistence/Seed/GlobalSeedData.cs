@@ -34,20 +34,6 @@ public static class GlobalSeedData
     };
 
     /// <summary>الصلاحيات الموثّقة في التصميم (02 §3 + 04 §7) — الـ23 الأساسية تُستكمل من guide.md.</summary>
-    public static readonly (string Code, string Name, string Category)[] Permissions =
-    {
-        ("TreasuryView", "عرض الخزائن", "الخزينة"),
-        ("TreasuryManage", "إدارة الخزائن", "الخزينة"),
-        ("ExchangeCreate", "إنشاء عمليات صرافة", "الصرافة"),
-        ("PurchasesManage", "إدارة المشتريات", "المشتريات"),
-        ("CostsManage", "إدارة التكاليف", "التكاليف"),
-        ("AccountingView", "عرض المحاسبة", "المحاسبة"),
-        ("CogsAdjust", "تعديل التكلفة بعد البيع (خاص — OD-3)", "المحاسبة"),
-        ("SalesView", "عرض المبيعات", "المبيعات"),
-        ("SalesCreate", "إنشاء مبيعات", "المبيعات"),
-    };
-
-    /// <summary>الخطط الثلاث (01 §3.6).</summary>
     public static readonly (string Code, string Name)[] Plans =
     {
         ("basic", "أساسية"),

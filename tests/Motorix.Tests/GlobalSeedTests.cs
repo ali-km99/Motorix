@@ -22,15 +22,12 @@ public class GlobalSeedTests
 
         Assert.Equal(4, await db.Set<CarStatuses>().CountAsync());
 
+        // مصفوفة الصلاحيات المعتمدة (30) — المطابقة التفصيلية في PermissionsCatalogTests
         var codes = await db.Set<Permissions>().Select(p => p.Code).ToListAsync();
-        foreach (var expected in new[]
-                 {
-                     "TreasuryView", "TreasuryManage", "ExchangeCreate", "PurchasesManage",
-                     "CostsManage", "AccountingView", "CogsAdjust", "SalesView", "SalesCreate",
-                 })
-        {
-            Assert.Contains(expected, codes);
-        }
+        Assert.Equal(30, codes.Count);
+        Assert.Contains("CogsAdjust", codes);
+        Assert.Contains("TreasuryView", codes);
+        Assert.Contains("CarsView", codes);
 
         Assert.Equal(3, await db.Set<SubscriptionPlans>().CountAsync());
         Assert.Equal(6, await db.Set<SubscriptionFeatures>().CountAsync());

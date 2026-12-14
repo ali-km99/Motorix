@@ -30,7 +30,7 @@ public class TenantProvisionTests
         db.Set<Tenants>().Add(tenant);
         await db.SaveChangesAsync();
 
-        await TenantProvisioner.ProvisionAsync(db, tenant.Id);
+        await new TenantProvisionerService(db).ProvisionAsync(tenant.Id);
 
         var chart = await db.Set<ChartOfAccounts>().Where(c => c.TenantId == tenant.Id).ToListAsync();
         Assert.Equal(11, chart.Count);
@@ -55,8 +55,8 @@ public class TenantProvisionTests
         db.Set<Tenants>().Add(tenant);
         await db.SaveChangesAsync();
 
-        await TenantProvisioner.ProvisionAsync(db, tenant.Id);
-        await TenantProvisioner.ProvisionAsync(db, tenant.Id);
+        await new TenantProvisionerService(db).ProvisionAsync(tenant.Id);
+        await new TenantProvisionerService(db).ProvisionAsync(tenant.Id);
 
         Assert.Equal(11, await db.Set<ChartOfAccounts>().CountAsync(c => c.TenantId == tenant.Id));
         Assert.Equal(1, await db.Set<AccountingPeriods>().CountAsync(p => p.TenantId == tenant.Id));
