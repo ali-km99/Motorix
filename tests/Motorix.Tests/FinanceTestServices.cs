@@ -28,6 +28,7 @@ public sealed class FinanceTestServices
         Db.Add(new ChartOfAccounts { TenantId = tenantId, Code = "3000", Name = "Equity", AccountType = 3, NormalSide = 1, IsSystem = true, IsActive = true });
         Db.Add(new ChartOfAccounts { TenantId = tenantId, Code = "6000", Name = "Expenses", AccountType = 4, NormalSide = 0, IsSystem = true, IsActive = true });
         Db.Add(new ChartOfAccounts { TenantId = tenantId, Code = "1200", Name = "VehicleInventory", AccountType = 0, NormalSide = 0, IsSystem = true, IsActive = true });
+        Db.Add(new ChartOfAccounts { TenantId = tenantId, Code = "2000", Name = "Suppliers", AccountType = 2, NormalSide = 1, IsSystem = true, IsActive = true });
         Db.Add(new ChartOfAccounts { TenantId = tenantId, Code = "6100", Name = "ExchangeCommissions", AccountType = 4, NormalSide = 0, IsSystem = true, IsActive = true });
         Db.Add(new ChartOfAccounts { TenantId = tenantId, Code = "6200", Name = "FxRealized", AccountType = 4, NormalSide = 0, IsSystem = true, IsActive = true });
         Db.SaveChanges();

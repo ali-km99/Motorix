@@ -6,7 +6,9 @@ using Motorix.Modules.Finance.Documents;
 using Motorix.Modules.Finance.Endpoints;
 using Motorix.Modules.Finance.Exchanges;
 using Motorix.Modules.Finance.Journals;
+using Motorix.Modules.Finance.Payments;
 using Motorix.Modules.Finance.Periods;
+using Motorix.Modules.Finance.Purchases;
 
 namespace Motorix.Modules.Finance;
 
@@ -21,9 +23,13 @@ public static class ModuleExtensions
         services.AddScoped<IIdempotencyService, IdempotencyService>();
         services.AddScoped<ICashboxService, CashboxService>();
         services.AddScoped<IExchangeDealService, ExchangeDealService>();
+        services.AddScoped<ISupplierService, SupplierService>();
+        services.AddScoped<IPurchaseInvoiceService, PurchaseInvoiceService>();
+        services.AddScoped<IPaymentService, PaymentService>();
+        services.AddScoped<IInstallmentService, InstallmentService>();
         return services;
     }
 
     public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app) =>
-        app.MapTreasuryEndpoints().MapFinanceDocumentEndpoints().MapPeriodEndpoints().MapExchangeEndpoints();
+        app.MapTreasuryEndpoints().MapFinanceDocumentEndpoints().MapPeriodEndpoints().MapExchangeEndpoints().MapPurchasesEndpoints();
 }
