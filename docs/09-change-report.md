@@ -390,3 +390,42 @@
 - **Infrastructure:** `MotorixDbContext.Guards.cs` (حارس EF + معاملات), `TenantProfile`, ترقيم خام في `DocumentNumberingService`.
 - **التوليد:** `gen_ef_model.py` — مصفوفة الوحدات (Identity 5 / Dealer 6 / Finance 31 / Marketplace 7 / Platform 6) + views في `InitialCreate` + FrameworkReference لـ BuildingBlocks.
 - **الاختبارات:** `TreasuryCoreTests`, `DocumentCorrectionTests`, `PeriodClosingTests` + مساعدات (`FinanceTestServices`, `FakeTenantProfile`, `FakeCurrencyValidator`).
+
+# 📌 ملحق 8 — تنفيذ المرحلة 3 (السيارات والعملاء) — 14 ديسمبر 2026
+
+## نطاق المرحلة المنفَّذ
+1. **دورة إعلان كاملة** — `ListingStatus`: مسودة (0) → منشور (1) → متوقف (2) / مباع (3) → مؤرشف (4 = نهائية)؛ الانتقالات المسموحة محددة بخريطة صريحة والباقي 400؛ النشر يضبط `PublishedAt` مرة واحدة.
+2. **Slug فريد** لكل معرض (من العلامة/الموديل/السنة + لاحقة عند التصادم) — رابط إعلان مستقر لا يتغير بالتعديل.
+3. **حذف ناعم** (`IsDeleted/DeletedAt` كما في المخطط).
+4. **الصور (B12)** — إضافة/رئيسية/حذف: الصورة يجب أن تنتمي للسيارة في المسار (`image.CarId == carId`) + المستأجر عبر الفلاتر؛ رئيسية واحدة لكل سيارة.
+5. **الميزات** — إنشاء/قائمة/إسناد/إلغاء إسناد للسيارة.
+6. **العملاء** — CRUD؛ **B6**: الهاتف بنمط ليبي موحد `(091|092|093|094)\d{7}` في الإنشاء والتعديل؛ **B13**: القوائم مُرقَّمة و`PageSize` بين 1–50.
+7. **لا حقول تكلفة (OD-4)** — حارس انعكاسي في الاختبارات يمنع ظهور أي خاصية `*Cost*`/`*Landed*` في أي كيان Dealer.
+
+## نقاط النهاية
+| المسار | الصلاحية (من المصفوفة الـ30) |
+|--------|------------------------------|
+| `GET /api/v1/cars`, `GET /{id}`, `GET /features/list` | CarsView |
+| `POST /api/v1/cars` | CarsCreate |
+| `PUT /{id}`, `POST /{id}/status`, صور (إضافة/رئيسية/حذف), ميزات (إنشاء/إسناد/إلغاء) | CarsEdit |
+| `DELETE /{id}` | CarsDelete |
+| `GET/POST/PUT/DELETE /api/v1/customers[...]` | CustomersView/Create/Edit/Delete |
+
+## DoD — الدليل
+| المعيار | الدليل |
+|---------|--------|
+| دورة إعلان كاملة (مسودة→مؤرشف) | `CarLifecycleTests.FullListingLifecycle_DraftToArchived` |
+| انتقالات غير مشروعة مرفوضة + مؤرشف نهائية | `CarLifecycleTests.InvalidTransitions_Rejected` + نهاية الدورة |
+| Slug فريد عند التصادم | `CarLifecycleTests.Slug_UniquePerTenant_OnCollision` |
+| حذف ناعم يخفي الإعلان | `CarLifecycleTests.SoftDelete_HidesFromGetAndList` |
+| **سيارة بلا أي حقل تكلفة** | `CarNoCostFieldTests` (حارس انعكاسي — OD-4) |
+| صور تحترم ملكية السيارة (B12) | `CarImagesTests.SetPrimary_AndDelete_RequireImageBelongsToCar` |
+| رئيسية واحدة لكل سيارة | `CarImagesTests.OnlyOnePrimaryImage_PerCar` |
+| VIN فريد لكل معرض + فريد عبر المستأجرين | `VinValidationTests` (3 اختبارات) |
+| هاتف ليبي (B6) + ترقيم (B13) | `CustomerValidationTests` (3 اختبارات) |
+
+## ⚠️ مرجع مفقود (لم يُخترع — بل فرضية موثقة)
+- **تعريف B1 التفصيلي** (قواعد VIN) موجود في «قواعد العمل» (Business Rules) وهي **ملف مفقود** من حزمة الإسناد. المطبَّق: VIN اختياري؛ عند إدخاله = **17 حرفاً (ISO 3779) + فريد لكل معرض** (تجاهل حالة الأحرف). إن اتضح أن B1 يقصد قواعد مختلفة (أحرف ممنوعة I/O/Q مثلاً) فالتعديل محدود في `CarService.ValidateListingFields` + اختبارات `VinValidationTests`.
+
+## ملاحظة معمارية
+مصفوفة الصلاحيات الـ30 لا تتضمن صلاحية «الميزات»؛ أُسندت عمليات الميزات إلى `CarsEdit` (بيانات السيارة) وليست صلاحية جديدة — مع التسجيل هنا لأي اعتماد قادم (قاعدة B4 الأصلية تقول «صلاحيات أو مالك فقط»).
