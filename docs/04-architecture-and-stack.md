@@ -71,7 +71,7 @@ Motorix/
 
 - مطالبات JWT: `sub, email, role, jti, iat, tenant_id, is_platform_admin, permission (متكرر), user_type`.
 - أدوار: `Owner / Staff / MarketplaceUser / PlatformAdmin` (+ أسماء قديمة كمرادفات).
-- صلاحيات: أساس 23 صلاحية (`CarsView` … `ExpensesDelete`) **+ صلاحيات مالية** (`TreasuryView/TreasuryManage`, `ExchangeCreate`, `PurchasesManage`, `CostsManage`, `AccountingView`) — العدد النهائي يُعتمد في المرحلة 1؛ المالك يتجاوزها كلها.
+- صلاحيات: أساس 23 صلاحية (`CarsView` … `ExpensesDelete`) **+ صلاحيات مالية** (`TreasuryView/TreasuryManage`, `ExchangeCreate`, `PurchasesManage`, `CostsManage`, `AccountingView`, `CogsAdjust`, `PeriodClose`) — المصفوفة المعتمدة = **31** (ملحق 9)؛ المالك يتجاوزها كلها.
 - بوابات اشتراك (`RequiresFeature`): `EXPENSES_MODULE, PUBLIC_SHARING, MAINTENANCE_REPORTS, MARKETPLACE_PUBLISH, MAX_CARS, MAX_USERS`.
 - تغيير الصلاحيات يتطلب إعادة دخول (Claims داخل التوكن) — يُوثق في الواجهة.
 

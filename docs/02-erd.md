@@ -93,7 +93,7 @@ erDiagram
 
 **Tenants** — أعمدة إضافية: `FunctionalCurrencyCode` (FK → Currencies، افتراضي 'LYD') + `Status` + بيانات السوق العام.
 **Users** — `TenantId` (NULL = سوق/منصة)، الأدوار، التوكنات، التحقق.
-**Permissions / UserPermissions** — تشمل صلاحيات مالية: `TreasuryView/TreasuryManage, ExchangeCreate, PurchasesManage, CostsManage, AccountingView, CogsAdjust` (تعديل ما بعد البيع — OD-3).
+**Permissions / UserPermissions** — تشمل صلاحيات مالية: `TreasuryView/TreasuryManage, ExchangeCreate, PurchasesManage, CostsManage, AccountingView, CogsAdjust` (تعديل ما بعد البيع — OD-3) + `PeriodClose` (إقفال الفترات وإعادة التقييم — قرار 1/ملحق 9؛ المصفوفة = 31).
 **VerificationCodes** — OTP.
 
 ---
