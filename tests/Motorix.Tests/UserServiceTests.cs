@@ -46,7 +46,9 @@ public class UserServiceTests
     {
         var (service, db, _) = await CreateAsync();
         var user = await service.CreateAsync(new CreateUserRequest(
-            "staff1", "staff1@example.com", "Str0ngPass!",
+            "staff1",
+            "staff1@example.com",
+            "Str0ngPass!",
             new[] { PermissionCatalog.CarsView, PermissionCatalog.TreasuryView }));
 
         Assert.Equal("Staff", user.Role);
@@ -59,7 +61,10 @@ public class UserServiceTests
     {
         var (service, _, _) = await CreateAsync();
         await Assert.ThrowsAnyAsync<AppException>(() => service.CreateAsync(new CreateUserRequest(
-            "staff1", "staff1@example.com", "Str0ngPass!", new[] { "HackedPermission" })));
+            "staff1",
+            "staff1@example.com",
+            "Str0ngPass!",
+            new[] { "HackedPermission" })));
     }
 
     [Fact]
@@ -67,10 +72,15 @@ public class UserServiceTests
     {
         var (service, db, _) = await CreateAsync();
         var user = await service.CreateAsync(new CreateUserRequest(
-            "staff1", "staff1@example.com", "Str0ngPass!", new[] { PermissionCatalog.CarsView }));
+            "staff1",
+            "staff1@example.com",
+            "Str0ngPass!",
+            new[] { PermissionCatalog.CarsView }));
 
         var updated = await service.UpdateAsync(user.Id, new UpdateUserRequest(
-            "new@example.com", true, new[] { PermissionCatalog.SalesView, PermissionCatalog.SalesCreate }));
+            "new@example.com",
+            true,
+            new[] { PermissionCatalog.SalesView, PermissionCatalog.SalesCreate }));
 
         Assert.Equal("new@example.com", updated.Email);
         Assert.Equal(2, updated.Permissions.Count);
@@ -82,7 +92,10 @@ public class UserServiceTests
     {
         var (service, db, tenantId) = await CreateAsync();
         var staff = await service.CreateAsync(new CreateUserRequest(
-            "staff1", "staff1@example.com", "Str0ngPass!", Array.Empty<string>()));
+            "staff1",
+            "staff1@example.com",
+            "Str0ngPass!",
+            Array.Empty<string>()));
 
         await service.DeactivateAsync(staff.Id);
         Assert.False((await db.Set<Users>().SingleAsync(u => u.Id == staff.Id)).IsActive);
@@ -124,7 +137,11 @@ public class UserServiceTests
     public async Task List_ScopedToTenantOnly()
     {
         var (service, db, tenantId) = await CreateAsync();
-        await service.CreateAsync(new CreateUserRequest("staff1", "s1@e.com", "Str0ngPass!", Array.Empty<string>()));
+        await service.CreateAsync(new CreateUserRequest(
+            "staff1",
+            "s1@e.com",
+            "Str0ngPass!",
+            Array.Empty<string>()));
 
         // مستخدم من مستأجر آخر — لا يظهر أبداً
         db.Set<Users>().Add(new Users
