@@ -124,8 +124,12 @@ public class DocumentCorrectionTests
         Assert.Equal((int)DocumentStatus.Posted, storedReplacement.Status);
         Assert.Equal((int)DocType.OpeningBalance, storedReplacement.DocType);
 
-        // البديل يعيد التطبيق: الرصيد صافي كما بعد الأصل
+        // البديل يعيد التطبيق: الرصيد صافي كما بعد الأصل + اللوت/MWA محفوظان على البديل
         var balance = await fx.Cashboxes.GetBalanceAsync(box.Id, null);
         Assert.Equal(1000m, balance.Balance);
+
+        var lots = await fx.Cashboxes.GetLotsAsync(box.Id);
+        Assert.Equal(1000m, lots.ActiveUnits);
+        Assert.Equal(1m, lots.MwaBookRate);
     }
 }

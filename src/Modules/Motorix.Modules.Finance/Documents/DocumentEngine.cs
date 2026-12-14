@@ -81,7 +81,9 @@ public sealed class DocumentEngine : IDocumentEngine
 
         if (mirrorOf is not null)
         {
-            await MirrorEffectsAsync(doc, mirrorOf, cancellationToken);
+            // البديل (ReplacedById) يعكس أثر الأصل ثم يعيد تطبيقه؛ الانعكاس وحده يصفّر
+            var isReplacement = !doc.ReversalOfId.HasValue;
+            await MirrorEffectsAsync(doc, mirrorOf, isReplacement, cancellationToken);
         }
         else
         {
@@ -175,7 +177,7 @@ public sealed class DocumentEngine : IDocumentEngine
     };
 
     /// <summary>انعكاس عام: حركات معاكسة + قيد معكوس (Dr↔Cr) من آثار الأصل — الأصل يبقى ظاهراً.</summary>
-    private async Task MirrorEffectsAsync(FinancialDocuments reversal, FinancialDocuments original, CancellationToken cancellationToken)
+    private async Task MirrorEffectsAsync(FinancialDocuments reversal, FinancialDocuments original, bool reapplyEffects, CancellationToken cancellationToken)
     {
         var tenantId = reversal.TenantId;
 
@@ -207,6 +209,46 @@ public sealed class DocumentEngine : IDocumentEngine
                 OccurredAt = _clock.UtcNow,
                 Notes = "reversal of entry " + entry.Id,
             });
+
+            if (reapplyEffects)
+            {
+                // إعادة تطبيق أثر الأصل على البديل (التصحيح = صفر الأصل + أثر مصحّح)
+                nextSequence[entry.CashboxId] = sequenceNo + 2;
+                _db.Add(new CashboxEntries
+                {
+                    TenantId = tenantId,
+                    CashboxId = entry.CashboxId,
+                    DocumentId = reversal.Id,
+                    Direction = entry.Direction,
+                    Amount = entry.Amount,
+                    SequenceNo = sequenceNo + 1,
+                    OccurredAt = _clock.UtcNow,
+                    Notes = "replacement re-apply of entry " + entry.Id,
+                });
+            }
+        }
+
+        if (reapplyEffects)
+        {
+            // إعادة تطبيق اللوتات على البديل — وإلا تفقد قيم MWA بعد استبعاد لوتات الأصل المُعكس
+            var originalLots = _db.Set<CurrencyLots>()
+                .Where(l => l.SourceDocumentId == original.Id && l.TenantId == tenantId)
+                .OrderBy(l => l.LotDate)
+                .ToList();
+            foreach (var lot in originalLots)
+            {
+                _db.Add(new CurrencyLots
+                {
+                    TenantId = tenantId,
+                    CashboxId = lot.CashboxId,
+                    SourceDocumentId = reversal.Id,
+                    LotDate = lot.LotDate,
+                    UnitsReceived = lot.UnitsReceived,
+                    EffectiveRate = lot.EffectiveRate,
+                    BookCostFunctional = lot.BookCostFunctional,
+                    Notes = "replacement re-apply of lot " + lot.Id,
+                });
+            }
         }
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -218,9 +260,13 @@ public sealed class DocumentEngine : IDocumentEngine
             .ToList();
         foreach (var journalEntry in originalJournalEntries)
         {
-            var lines = _db.Set<JournalLines>()
+            var originalLines = _db.Set<JournalLines>()
                 .Where(l => l.EntryId == journalEntry.Id && l.TenantId == tenantId)
                 .OrderBy(l => l.LineNo)
+                .ToList();
+
+            // قيد العكس: Dr↔Cr من الأصل
+            var lines = originalLines
                 .Select(l => new JournalLineSpec(
                     l.AccountId,
                     l.Credit,
@@ -243,6 +289,34 @@ public sealed class DocumentEngine : IDocumentEngine
                 journalEntry.Id,
                 lines,
                 cancellationToken);
+
+            if (reapplyEffects)
+            {
+                // إعادة التطبيق بنفس اتجاه الأصل
+                var reapplied = originalLines
+                    .Select(l => new JournalLineSpec(
+                        l.AccountId,
+                        l.Debit,
+                        l.Credit,
+                        l.CurrencyCode,
+                        l.OriginalAmount,
+                        l.Memo,
+                        l.CashboxId,
+                        l.SupplierId,
+                        l.CustomerId,
+                        l.CarId))
+                    .ToList();
+
+                await _journals.CreateEntryAsync(
+                    tenantId,
+                    reversal,
+                    _clock.UtcNow,
+                    "replacement re-apply of entry " + journalEntry.EntryNumber,
+                    false,
+                    journalEntry.Id,
+                    reapplied,
+                    cancellationToken);
+            }
         }
     }
 
