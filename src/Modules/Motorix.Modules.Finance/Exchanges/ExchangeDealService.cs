@@ -276,9 +276,9 @@ public sealed class ExchangeDealService : IExchangeDealService
         var details = RequireDetails(documentId);
         var netUnits = NetUnits(documentId);
 
-        // SC-32: اللوت المستهلك غير قابل للإغلاق — العكس يحتاج الوحدات كاملة في خزينة الاستلام
-        var receivedBalance = DerivedBalance(details.ReceivedCashboxId, null);
-        if (receivedBalance < netUnits)
+        // SC-32: اللوت المستهلك غير قابل للإغلاق — الاستهلاك يُنسب بأول-يخرج-أول على مستوى الخزينة
+        var remaining = RemainingLotUnits(details.ReceivedCashboxId, documentId);
+        if (remaining < netUnits)
         {
             throw new AppException(ErrorCodes.Conflict, HttpStatus.Conflict, "received units already consumed — lot cannot be closed (SC-32)");
         }
@@ -634,6 +634,33 @@ public sealed class ExchangeDealService : IExchangeDealService
         details.CommissionPaymentMethod == MethodDeducted
             ? FinancialPrecision.RoundAmount(netUnits + details.CommissionAmount)
             : netUnits;
+
+    /// <summary>
+    /// وحدات لوت هذه العملية المتبقية في الخزينة حسب أول-يخرج-أول:
+    /// المنصرف يُنسب إلى أقدم الواردات أولاً — والواردات اللاحقة لا تحمي اللوت القديم.
+    /// </summary>
+    private decimal RemainingLotUnits(long cashboxId, long dealDocumentId)
+    {
+        var entries = _db.Set<CashboxEntries>()
+            .Where(e => e.CashboxId == cashboxId)
+            .OrderBy(e => e.SequenceNo)
+            .ToList();
+        var inflows = entries.Where(e => e.Direction == (int)CashboxEntryDirection.In).ToList();
+        var remaining = inflows.Select(e => e.Amount).ToArray();
+        foreach (var outflow in entries.Where(e => e.Direction == (int)CashboxEntryDirection.Out))
+        {
+            var amount = outflow.Amount;
+            for (var i = 0; i < inflows.Count && amount > 0; i++)
+            {
+                var take = Math.Min(remaining[i], amount);
+                remaining[i] -= take;
+                amount -= take;
+            }
+        }
+
+        var targetIndex = inflows.FindIndex(e => e.DocumentId == dealDocumentId);
+        return targetIndex < 0 ? 0 : remaining[targetIndex];
+    }
 
     private decimal DerivedBalance(long cashboxId, DateTime? asOf)
     {
