@@ -10,7 +10,7 @@
     <ProjectReference Include="..\..\BuildingBlocks\Motorix.BuildingBlocks\Motorix.BuildingBlocks.csproj" />
     <ProjectReference Include="..\..\Modules\Motorix.Modules.Identity\Motorix.Modules.Identity.csproj" />
     <ProjectReference Include="..\..\Modules\Motorix.Modules.Dealer\Motorix.Modules.Dealer.csproj" />
-    <ProjectReference Include="..\..\Modules\Motorix.Modules.Treasury\Motorix.Modules.Treasury.csproj" />
+    <ProjectReference Include="..\..\Modules\Motorix.Modules.Finance\Motorix.Modules.Finance.csproj" />
     <ProjectReference Include="..\..\Modules\Motorix.Modules.Marketplace\Motorix.Modules.Marketplace.csproj" />
     <ProjectReference Include="..\..\Modules\Motorix.Modules.Platform\Motorix.Modules.Platform.csproj" />
   </ItemGroup>

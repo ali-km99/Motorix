@@ -1,6 +1,6 @@
 using Motorix.BuildingBlocks.Abstractions;
 using Motorix.Infrastructure.Persistence;
-using Motorix.Modules.Treasury.Entities;
+using Motorix.Modules.Finance.Entities;
 
 namespace Motorix.Infrastructure.Reference;
 

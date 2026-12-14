@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Motorix.BuildingBlocks.Abstractions;
 using Motorix.BuildingBlocks.Constants;
-using Motorix.Modules.Dealer.Entities;
+using Motorix.Modules.Finance.Entities;
 
 namespace Motorix.Infrastructure.Persistence.Seed;
 

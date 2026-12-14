@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Motorix.BuildingBlocks.Constants;
 using Motorix.Infrastructure.Persistence.Seed;
-using Motorix.Modules.Dealer.Entities;
+using Motorix.Modules.Finance.Entities;
 using Motorix.Modules.Identity.Entities;
 
 namespace Motorix.Tests;

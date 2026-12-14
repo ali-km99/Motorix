@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Motorix.BuildingBlocks.Abstractions;
 using Motorix.BuildingBlocks.Constants;
 using Motorix.Infrastructure.Persistence;
-using Motorix.Modules.Dealer.Entities;
+using Motorix.Modules.Finance.Entities;
 
 namespace Motorix.Infrastructure.Numbering;
 

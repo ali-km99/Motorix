@@ -8,7 +8,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Motorix.Modules.Identity", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Motorix.Modules.Dealer", "src\Modules\Motorix.Modules.Dealer\Motorix.Modules.Dealer.csproj", "{00001003-0000-4000-8000-000000ABC003}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Motorix.Modules.Treasury", "src\Modules\Motorix.Modules.Treasury\Motorix.Modules.Treasury.csproj", "{00001004-0000-4000-8000-000000ABC004}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Motorix.Modules.Finance", "src\Modules\Motorix.Modules.Finance\Motorix.Modules.Finance.csproj", "{00001004-0000-4000-8000-000000ABC004}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Motorix.Modules.Marketplace", "src\Modules\Motorix.Modules.Marketplace\Motorix.Modules.Marketplace.csproj", "{00001005-0000-4000-8000-000000ABC005}"
 EndProject

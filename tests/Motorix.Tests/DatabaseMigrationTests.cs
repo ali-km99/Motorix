@@ -2,9 +2,9 @@ using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Motorix.Infrastructure.Persistence;
 using Motorix.Infrastructure.Persistence.Seed;
-using Motorix.Modules.Dealer.Entities;
+using Motorix.Modules.Finance.Entities;
 using Motorix.Modules.Identity.Entities;
-using Motorix.Modules.Treasury.Entities;
+using Motorix.Modules.Finance.Entities;
 
 namespace Motorix.Tests;
 

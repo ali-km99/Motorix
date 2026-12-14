@@ -18,7 +18,7 @@ using Motorix.Modules.Identity.Auth;
 using Motorix.Modules.Identity.Endpoints;
 using Motorix.Modules.Marketplace;
 using Motorix.Modules.Platform;
-using Motorix.Modules.Treasury;
+using Motorix.Modules.Finance;
 using Motorix.Web.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -38,7 +38,7 @@ var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<Jw
 builder.Services.AddMotorixInfrastructure(connectionString);
 builder.Services.AddIdentityModule(jwtOptions);
 builder.Services.AddDealerModule();
-builder.Services.AddTreasuryModule();
+builder.Services.AddFinanceModule();
 builder.Services.AddMarketplaceModule();
 builder.Services.AddPlatformModule();
 
