@@ -4,6 +4,7 @@ using Motorix.BuildingBlocks.Api;
 using Motorix.BuildingBlocks.Exceptions;
 using Motorix.Modules.Identity.Dtos;
 using Motorix.Modules.Identity.Entities;
+using Motorix.Modules.Treasury.Entities;
 
 namespace Motorix.Modules.Identity.Auth;
 
@@ -43,7 +44,7 @@ public sealed class AuthService : IAuthService
     {
         if (request is null
             || string.IsNullOrWhiteSpace(request.TenantName)
-            || !SlugPattern.IsMatch(request.TenantSlug ?? string.Empty)
+            || string.IsNullOrWhiteSpace(request.TenantSlug) || !SlugPattern.IsMatch(request.TenantSlug)
             || string.IsNullOrWhiteSpace(request.OwnerUsername) || request.OwnerUsername.Length is < 3 or > 50
             || string.IsNullOrWhiteSpace(request.OwnerEmail) || !request.OwnerEmail.Contains('@')
             || string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < MinPasswordLength

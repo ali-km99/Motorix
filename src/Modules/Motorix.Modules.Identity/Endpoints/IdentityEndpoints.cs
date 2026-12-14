@@ -56,7 +56,7 @@ public static class IdentityEndpoints
 
         var users = app.MapGroup("/api/v1/users").RequireAuthorization();
 
-        users.MapGet("", async (IUserService service, HttpContext ctx, CancellationToken ct) =>
+        users.MapGet(string.Empty, async (IUserService service, HttpContext ctx, CancellationToken ct) =>
             Results.Ok(ApiResponse<IReadOnlyList<UserDto>>.Ok(await service.ListAsync(ct), ctx.TraceIdentifier)))
             .RequirePermission(PermissionCatalog.UsersView);
 
@@ -65,7 +65,7 @@ public static class IdentityEndpoints
                 PermissionCatalog.All.Select(p => p.Code).ToList(), ctx.TraceIdentifier)))
             .RequirePermission(PermissionCatalog.UsersView);
 
-        users.MapPost("", async (CreateUserRequest request, IUserService service, HttpContext ctx, CancellationToken ct) =>
+        users.MapPost(string.Empty, async (CreateUserRequest request, IUserService service, HttpContext ctx, CancellationToken ct) =>
             Results.Ok(ApiResponse<UserDto>.Ok(await service.CreateAsync(request, ct), ctx.TraceIdentifier)))
             .RequirePermission(PermissionCatalog.UsersManage);
 
