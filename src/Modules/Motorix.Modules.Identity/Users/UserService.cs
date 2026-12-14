@@ -5,7 +5,7 @@ using Motorix.Modules.Identity.Auth;
 using Motorix.Modules.Identity.Dtos;
 using Motorix.Modules.Identity.Entities;
 
-namespace Motorix.Modules.Identity.Users;
+namespace Motorix.Modules.Identity.Management;
 
 /// <summary>
 /// إدارة مستخدمي المستأجر الحالي — العزل صارم: كل الاستعلامات مقيّدة بـ TenantId من JWT.

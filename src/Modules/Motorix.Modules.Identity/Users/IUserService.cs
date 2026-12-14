@@ -1,6 +1,6 @@
 using Motorix.Modules.Identity.Dtos;
 
-namespace Motorix.Modules.Identity.Users;
+namespace Motorix.Modules.Identity.Management;
 
 public interface IUserService
 {

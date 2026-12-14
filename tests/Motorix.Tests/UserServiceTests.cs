@@ -5,7 +5,7 @@ using Motorix.Modules.Identity;
 using Motorix.Modules.Identity.Auth;
 using Motorix.Modules.Identity.Dtos;
 using Motorix.Modules.Identity.Entities;
-using Motorix.Modules.Identity.Users;
+using Motorix.Modules.Identity.Management;
 
 namespace Motorix.Tests;
 

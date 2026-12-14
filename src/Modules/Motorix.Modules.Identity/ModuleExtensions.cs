@@ -1,6 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Motorix.Modules.Identity.Auth;
-using Motorix.Modules.Identity.Users;
+using Motorix.Modules.Identity.Management;
 
 namespace Motorix.Modules.Identity;
 

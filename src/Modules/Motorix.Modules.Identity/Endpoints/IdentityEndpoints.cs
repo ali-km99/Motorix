@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using Motorix.BuildingBlocks.Api;
 using Motorix.Modules.Identity.Auth;
 using Motorix.Modules.Identity.Dtos;
-using Motorix.Modules.Identity.Users;
+using Motorix.Modules.Identity.Management;
 
 namespace Motorix.Modules.Identity.Endpoints;
 
