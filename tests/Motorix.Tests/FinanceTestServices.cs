@@ -1,5 +1,6 @@
 using Motorix.BuildingBlocks.Abstractions;
 using Motorix.Infrastructure.Numbering;
+using Motorix.Infrastructure.Persistence;
 using Motorix.Infrastructure.Time;
 using Motorix.Modules.Finance.Cashboxes;
 using Motorix.Modules.Finance.Documents;

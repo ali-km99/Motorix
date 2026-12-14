@@ -4,7 +4,6 @@ using Motorix.Infrastructure.Persistence;
 using Motorix.Infrastructure.Persistence.Seed;
 using Motorix.Modules.Finance.Entities;
 using Motorix.Modules.Identity.Entities;
-using Motorix.Modules.Finance.Entities;
 
 namespace Motorix.Tests;
 
