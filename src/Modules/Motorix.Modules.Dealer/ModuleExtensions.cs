@@ -1,10 +1,21 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Motorix.Modules.Dealer.Cars;
+using Motorix.Modules.Dealer.Customers;
+using Motorix.Modules.Dealer.Endpoints;
 
 namespace Motorix.Modules.Dealer;
 
-/// <summary>تسجيل وحدة Dealer (Modular Monolith — 01 §4 «قابلية التوسع»).</summary>
+/// <summary>وحدة المعرض (المرحلة 3): سيارات/عملاء — بلا أي حقول تكلفة (OD-4).</summary>
 public static class ModuleExtensions
 {
-    /// <summary>تُسجَّل خدمات الوحدة هنا عند تبنّي ميزاتها (المراحل اللاحقة).</summary>
-    public static IServiceCollection AddDealerModule(this IServiceCollection services) => services;
+    public static IServiceCollection AddDealerModule(this IServiceCollection services)
+    {
+        services.AddScoped<ICarService, CarService>();
+        services.AddScoped<ICustomerService, CustomerService>();
+        return services;
+    }
+
+    public static IEndpointRouteBuilder MapDealerEndpoints(this IEndpointRouteBuilder app) => app.MapDealerRoutes();
 }
