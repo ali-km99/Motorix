@@ -619,3 +619,52 @@
 
 - `docs/07` §3/§3.3 و`docs/08` سيناريوهات #5–8/10/30–32/49 و`docs/10` §2.2 منفَّذة كما تُرجمت؛ لا انحراف يُذكر سوى القرار التصميمي (رفض نفس العملة) وهو موثق أعلاه.
 - CI أخضر **صفر تحذيرات وصفر ملاحظات** (run 49350921729).
+
+---
+
+# ملحق 11 — المرحلة 5: المشتريات والموردون ⭐ (14 ديسمبر 2026)
+
+## نطاق المرحلة المنفَّذ
+
+- `Purchases/`: `SupplierService` (CRUD + أرصدة مشتقة)، `PurchaseInvoiceService` (مسودة/ترحيل/عكس/بديل)، `PurchasesLedger` (دفتر التزامات مشتق — لا يُخزن رصيد أبداً).
+- `Payments/`: `PaymentService` (دفعات الموردين + الإسندات) و`InstallmentService` (OD-5).
+- `Dtos/`: 16 نموذجاً (موردون/فواتير/دفعات/إسندات/أقساط/أرصدة).
+- `Endpoints/PurchasesEndpoints.cs` (docs/10 §2.3): موردون CRUD + فواتير (`post`/`reverse`/`replace`) + دفعات + أقساط + كشوف الأرصدة — `PurchasesManage` للتعديلات و`AccountingView` للقراءة، و`Idempotency-Key` إجباري على كل أثر مالي.
+
+## القواعد المفروضة (07 §4/§6/§12 — منفَّذة حرفياً)
+
+1. **التمييز الإلزامي (§4.2)**: الالتزام (سطور الفاتورة) ≠ التكلفة (`PurchaseBase` عند الترحيل مرة واحدة) ≠ المدفوع (حركات الخزينة) ≠ الرصيد المتبقي (مشتق). **الدفعة تخفض الالتزام وتحرك الخزينة — ولا تنشئ تكلفة** (اختبار صريح مغطى).
+2. **سعر المعاملة عند الاعتراف**: من `FxRates` (آخر سعر ≤ التاريخ) أو موثق في الطلب — **لا يُشتق من قيمة اللوت**.
+3. **القيد (§12)**: الفاتورة = Dr مخزون المركبات (سطور) / Cr الموردون؛ الدفعة = Dr الموردون (المسدَّد بالقيمة المحمَّلة + المقدَّم) / Cr النقد (بقيمة MWA) **± فرق عملة محقق (6200) في قيد مستقل** — تكلفة السيارة لا تتغير (SC-43/OD-4).
+4. **الإسندات**: مجموعها ≤ المستحق لكل هدف (400) و≤ مبلغ الدفعة؛ الإسند لقسط بعينه بحدود القسط (OD-5)؛ غير المسدَّد = دفعة مقدمة (SC-52 — IAS 21 لا تُعاد تقييمها) وتظهر في الرصيد المشتق (سالب = مقدَّم).
+5. **التصحيح (§4.3 + BR-R3)**: عكس الفاتورة يعكس التكلفة والالتزام معاً؛ الفاتورة المدفوعة **لا تُعكس عكساً مفرغاً (409)** بل تُصحَّح بمسار البديل: بديل بسطور مصححة + إعادة إسند المدفوعات في **نفس المعاملة** (SC-34).
+6. **منع التكرار (SC-22/37)**: `Idempotency-Key` إجباري على إنشاء الفواتير والدفعات — إعادة الإرسال ترجع نفس النتيجة بلا أثر جديد.
+
+## الاختبارات المنفَّذة فعلياً (`PurchasePaymentTests` — 13 اختباراً)
+
+| الاختبار | السيناريو |
+|---|---|
+| `Purchase_Post_CreatesPurchaseBasePerCar_AndSupplierObligation` | SC-9 (سطر لكل سيارة) |
+| `Sc11_ForeignPurchase_PartialPayment_ReducesObligation_CreatesNoCost` | SC-11 + **الدفعة لا تنشئ تكلفة** |
+| `Sc11_PaymentReversal_RestoresObligation_LeavesInvoiceIntact` | SC-18 (استقلال العكس) |
+| `Sc18_InvoicePaidInParts_ApplicationsBounded` | SC-18 |
+| `Sc22_DuplicatePayment_SameIdempotencyKey_NoDuplicate` | SC-22 |
+| `Sc30_ForeignCashboxPayment_MwaBook_LotsIntact_RealizedFxLine` | SC-30 (MWA + فرق محقق + اللوتات سليمة) |
+| `Sc33_OnePayment_TwoInvoices` | SC-33 |
+| `Sc34_ReplacePaidInvoice_ReappliesApplications_InSameOperation` | SC-34/BR-R3 |
+| `Sc43_SameCurrency_MwaDiff_RealizedFx_CostUnchanged` | SC-43/OD-4 |
+| `Sc52_AdvancePayment_WithoutInvoice_TrackedAsAdvance` | SC-52 |
+| `Od5_Installments_ScheduleAndApply_WithBounds` | OD-5 |
+| `SupplierBalance_Derived_ObligationsMinusPaid` | 07 §4.2 |
+| `RecognitionRate_FromFxRates_WhenNotDocumented` | 07 §4.1 |
+
+## قرارات تصميمية موثقة
+
+- `AppliedOriginal` بعملة الدفعة (ما سُدِّد فعلياً) و`AppliedFunctional` = الخصم من الالتزام بالقيمة المحمَّلة — بهذا ينفصل فرق العملة المحقق عن المقدَّم بدقة.
+- الأرصدة (موردين/عملاء) تُحتسب من الدفعات Posted فقط — إسندات الدفعات المعكوسة خارج الحساب **بلا حذف** (لا حذف للتاريخ).
+- رصيد العميل يُشتق الآن (صفر حتى المبيعات — المرحلة 9 تكمل مضمونه).
+
+## تأكيد التوافق
+
+- `docs/07` §4/§6/§12 و`docs/08` سيناريوهات #9/11/18/22/30/33/34/43/52 و`docs/10` §2.3 منفَّذة كما تُرجمت؛ لا انحراف يُذكر.
+- CI أخضر **صفر تحذيرات وصفر ملاحظات** (run 49399712568 ثم التثبيت على a612aa8).
