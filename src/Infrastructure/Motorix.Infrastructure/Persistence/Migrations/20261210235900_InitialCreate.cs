@@ -961,15 +961,43 @@ public partial class InitialCreate : Migration
         --   FROM FinancialDocuments WHERE SupplierId IS NOT NULL GROUP BY SupplierId;
         """;
 
+    private const string InitialViewCashboxBalancesSql = """
+        CREATE VIEW dbo.v_CashboxBalances AS
+        SELECT cb.TenantId, cb.Id AS CashboxId, cb.Name, cb.CurrencyCode,
+               cb.CachedBalance, cb.MwaBookRate,
+               COALESCE(SUM(CASE WHEN ce.Direction = 1 THEN ce.Amount ELSE 0 END), 0) AS TotalIn,
+               COALESCE(SUM(CASE WHEN ce.Direction = 0 THEN ce.Amount ELSE 0 END), 0) AS TotalOut,
+               COALESCE(SUM(CASE WHEN ce.Direction = 1 THEN ce.Amount ELSE -ce.Amount END), 0) AS Balance
+        FROM dbo.Cashboxes cb
+        LEFT JOIN dbo.CashboxEntries ce ON ce.CashboxId = cb.Id
+        GROUP BY cb.TenantId, cb.Id, cb.Name, cb.CurrencyCode, cb.CachedBalance, cb.MwaBookRate;
+        """;
+    private const string InitialViewFxExposureSql = """
+        CREATE VIEW dbo.v_FxExposure AS
+        SELECT b.TenantId, b.CurrencyCode,
+               b.Balance AS CashboxBalance,
+               COALESCE(REPLACE(STR(r.RateToFunctional, 30, 8), ' ', ''), '0') AS RateToFunctionalText
+        FROM dbo.v_CashboxBalances b
+        OUTER APPLY (
+            SELECT TOP 1 r2.RateToFunctional
+            FROM dbo.FxRates r2
+            WHERE r2.TenantId = b.TenantId AND r2.CurrencyCode = b.CurrencyCode
+            ORDER BY r2.EffectiveAt DESC
+        ) r;
+        """;
+
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {
         migrationBuilder.Sql(InitialSchemaSql);
+        migrationBuilder.Sql(InitialViewCashboxBalancesSql);
+        migrationBuilder.Sql(InitialViewFxExposureSql);
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.Sql("DROP VIEW IF EXISTS dbo.v_FxExposure; DROP VIEW IF EXISTS dbo.v_CashboxBalances;");
         migrationBuilder.Sql("""
         ALTER TABLE [Tenants] DROP CONSTRAINT [FK_Tenants_Currency];
         ALTER TABLE [Users] DROP CONSTRAINT [FK_Users_Tenants];

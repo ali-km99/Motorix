@@ -19,10 +19,13 @@ public sealed class DocumentNumberingService : IDocumentNumbering
         _db = db;
     }
 
-    public async Task<long> GetNextAsync(long tenantId, DocType docType, CancellationToken cancellationToken = default)
+    public Task<long> GetNextAsync(long tenantId, DocType docType, CancellationToken cancellationToken = default) =>
+        GetNextRawAsync(tenantId, (int)docType, cancellationToken);
+
+    public async Task<long> GetNextRawAsync(long tenantId, int seriesKey, CancellationToken cancellationToken = default)
     {
         var set = _db.Set<DocumentCounters>();
-        var key = (int)docType;
+        var key = seriesKey;
         var counter = await set.FindAsync(new object[] { tenantId, key }, cancellationToken);
         if (counter is null)
         {

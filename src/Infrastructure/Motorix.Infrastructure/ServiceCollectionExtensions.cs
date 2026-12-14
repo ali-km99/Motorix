@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICurrencyValidator, CurrencyValidator>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddScoped<IDocumentNumbering, DocumentNumberingService>();
+        services.AddScoped<ITenantProfile, TenantProfile>();
         return services;
     }
 }

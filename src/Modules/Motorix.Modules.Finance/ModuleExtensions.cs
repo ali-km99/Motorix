@@ -1,10 +1,26 @@
+using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.DependencyInjection;
+using Motorix.Modules.Finance.Cashboxes;
+using Motorix.Modules.Finance.Documents;
+using Motorix.Modules.Finance.Endpoints;
+using Motorix.Modules.Finance.Journals;
+using Motorix.Modules.Finance.Periods;
 
 namespace Motorix.Modules.Finance;
 
-/// <summary>تسجيل وحدة Finance ⭐ (النواة المالية — docs/04 §2).</summary>
+/// <summary>وحدة المالية ⭐ (docs/04 §2): مستندات/قيود/فترات/خزائن/صرافة/تكاليف.</summary>
 public static class ModuleExtensions
 {
-    /// <summary>تُسجَّل خدمات المحرك المالي هنا (المستندات/الخزائن/اللوتات/القيود — المرحلة 2).</summary>
-    public static IServiceCollection AddFinanceModule(this IServiceCollection services) => services;
+    public static IServiceCollection AddFinanceModule(this IServiceCollection services)
+    {
+        services.AddScoped<IPeriodService, PeriodService>();
+        services.AddScoped<IJournalBuilder, JournalBuilder>();
+        services.AddScoped<IDocumentEngine, DocumentEngine>();
+        services.AddScoped<IIdempotencyService, IdempotencyService>();
+        services.AddScoped<ICashboxService, CashboxService>();
+        return services;
+    }
+
+    public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app) =>
+        app.MapTreasuryEndpoints().MapFinanceDocumentEndpoints().MapPeriodEndpoints();
 }

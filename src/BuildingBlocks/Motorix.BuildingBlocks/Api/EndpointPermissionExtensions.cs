@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Motorix.BuildingBlocks.Abstractions;
 using Motorix.BuildingBlocks.Exceptions;
 
-namespace Motorix.Modules.Identity.Endpoints;
+namespace Motorix.BuildingBlocks.Api;
 
 /// <summary>فلتر صلاحية على نقطة النهاية — يرفض بـ 403 عبر ErrorMapper عند غياب الصلاحية.</summary>
 public static class EndpointPermissionExtensions

@@ -4,6 +4,7 @@ using Motorix.Modules.Identity;
 using Motorix.Modules.Identity.Entities;
 using Motorix.Modules.Platform.Entities;
 using Motorix.Modules.Finance.Entities;
+using Motorix.BuildingBlocks.Auth;
 
 namespace Motorix.Infrastructure.Persistence.Seed;
 

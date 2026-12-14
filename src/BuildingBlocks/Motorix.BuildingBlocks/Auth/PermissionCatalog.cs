@@ -1,4 +1,4 @@
-namespace Motorix.Modules.Identity;
+namespace Motorix.BuildingBlocks.Auth;
 
 /// <summary>
 /// مصفوفة الصلاحيات المعتمدة (11 ديسمبر 2026 — 23 أساسية + 7 مالية = 30).
