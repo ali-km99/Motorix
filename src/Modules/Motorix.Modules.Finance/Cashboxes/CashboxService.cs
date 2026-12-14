@@ -124,34 +124,36 @@ public sealed class CashboxService : ICashboxService
         var occurredAt = request.OccurredAt ?? _clock.UtcNow;
 
         FinancialDocuments document = null!;
-        await _db.ExecuteInTransactionAsync(async ct =>
-        {
-            document = await CreatePostedDocumentAsync(box, DocType.OpeningBalance, request.Amount, request.Rate, request.Notes, ct);
+        await _db.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                document = await CreatePostedDocumentAsync(box, DocType.OpeningBalance, request.Amount, request.Rate, request.Notes, ct);
 
-            // حركة واردة + لوت بالسعر التاريخي (SC-03 — OD-4)
-            await AddEntryAsync(box, document, CashboxEntryDirection.In, request.Amount, occurredAt, request.Notes, ct);
-            await AddLotAsync(box, document, request.Amount, request.Rate, occurredAt, request.Notes, ct);
+                // حركة واردة + لوت بالسعر التاريخي (SC-03 — OD-4)
+                await AddEntryAsync(box, document, CashboxEntryDirection.In, request.Amount, occurredAt, request.Notes, ct);
+                await AddLotAsync(box, document, request.Amount, request.Rate, occurredAt, request.Notes, ct);
 
-            // قيد: Dr النقد (1000) / Cr حقوق الملكية (3000) — 07 §12
-            var cashAccountId = RequireAccountId(AccountCodes.Cash);
-            var equityAccountId = RequireAccountId(AccountCodes.Equity);
-            var book = MwaCalculator.BookValue(request.Amount, request.Rate);
-            await _journals.CreateEntryAsync(
-                document.TenantId,
-                document,
-                occurredAt,
-                "opening balance " + box.Name,
-                false,
-                null,
-                new[]
-                {
-                    new JournalLineSpec(cashAccountId, book, 0, box.CurrencyCode, request.Amount, request.Notes, box.Id, null, null, null),
-                    new JournalLineSpec(equityAccountId, 0, book, box.CurrencyCode, request.Amount, request.Notes, null, null, null, null),
-                },
-                ct);
+                // قيد: Dr النقد (1000) / Cr حقوق الملكية (3000) — 07 §12
+                var cashAccountId = RequireAccountIdByCode(AccountCodes.Cash);
+                var equityAccountId = RequireAccountIdByCode(AccountCodes.Equity);
+                var book = MwaCalculator.BookValue(request.Amount, request.Rate);
+                await _journals.CreateEntryAsync(
+                    document.TenantId,
+                    document,
+                    occurredAt,
+                    "opening balance " + box.Name,
+                    false,
+                    null,
+                    new[]
+                    {
+                        new JournalLineSpec(cashAccountId, book, 0, box.CurrencyCode, request.Amount, request.Notes, box.Id, null, null, null),
+                        new JournalLineSpec(equityAccountId, 0, book, box.CurrencyCode, request.Amount, request.Notes, null, null, null, null),
+                    },
+                    ct);
 
-            await _db.SaveChangesAsync(ct);
-        }, cancellationToken);
+                await _db.SaveChangesAsync(ct);
+            },
+            cancellationToken);
 
         return DocumentDto.From(document);
     }
@@ -189,38 +191,40 @@ public sealed class CashboxService : ICashboxService
         }
 
         FinancialDocuments document = null!;
-        await _db.ExecuteInTransactionAsync(async ct =>
-        {
-            document = await CreatePostedDocumentAsync(from, DocType.Transfer, request.Amount, rate, request.Notes, ct);
+        await _db.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                document = await CreatePostedDocumentAsync(from, DocType.Transfer, request.Amount, rate, request.Notes, ct);
 
-            // حركتان مترابطتان (SC-04) مع CounterEntryId متبادل
-            var outEntry = await AddEntryAsync(from, document, CashboxEntryDirection.Out, request.Amount, occurredAt, request.Notes, ct);
-            var inEntry = await AddEntryAsync(to, document, CashboxEntryDirection.In, request.Amount, occurredAt, request.Notes, ct);
-            outEntry.CounterEntryId = inEntry.Id;
-            inEntry.CounterEntryId = outEntry.Id;
+                // حركتان مترابطتان (SC-04) مع CounterEntryId متبادل
+                var outEntry = await AddEntryAsync(from, document, CashboxEntryDirection.Out, request.Amount, occurredAt, request.Notes, ct);
+                var inEntry = await AddEntryAsync(to, document, CashboxEntryDirection.In, request.Amount, occurredAt, request.Notes, ct);
+                outEntry.CounterEntryId = inEntry.Id;
+                inEntry.CounterEntryId = outEntry.Id;
 
-            // لوت في خزينة الوجهة بسعر المصدر نفسه
-            await AddLotAsync(to, document, request.Amount, rate, occurredAt, "transfer from " + from.Name, ct);
+                // لوت في خزينة الوجهة بسعر المصدر نفسه
+                await AddLotAsync(to, document, request.Amount, rate, occurredAt, "transfer from " + from.Name, ct);
 
-            // قيد: Dr وجهة / Cr مصدر بالقيمة الدفترية — لا ربح ولا خسارة (SC-04)
-            var cashAccountId = RequireAccountId(AccountCodes.Cash);
-            var book = MwaCalculator.BookValue(request.Amount, rate);
-            await _journals.CreateEntryAsync(
-                document.TenantId,
-                document,
-                occurredAt,
-                "transfer " + from.Name + " → " + to.Name,
-                false,
-                null,
-                new[]
-                {
-                    new JournalLineSpec(cashAccountId, book, 0, from.CurrencyCode, request.Amount, request.Notes, to.Id, null, null, null),
-                    new JournalLineSpec(cashAccountId, 0, book, from.CurrencyCode, request.Amount, request.Notes, from.Id, null, null, null),
-                },
-                ct);
+                // قيد: Dr وجهة / Cr مصدر بالقيمة الدفترية — لا ربح ولا خسارة (SC-04)
+                var cashAccountId = RequireAccountIdByCode(AccountCodes.Cash);
+                var book = MwaCalculator.BookValue(request.Amount, rate);
+                await _journals.CreateEntryAsync(
+                    document.TenantId,
+                    document,
+                    occurredAt,
+                    "transfer " + from.Name + " → " + to.Name,
+                    false,
+                    null,
+                    new[]
+                    {
+                        new JournalLineSpec(cashAccountId, book, 0, from.CurrencyCode, request.Amount, request.Notes, to.Id, null, null, null),
+                        new JournalLineSpec(cashAccountId, 0, book, from.CurrencyCode, request.Amount, request.Notes, from.Id, null, null, null),
+                    },
+                    ct);
 
-            await _db.SaveChangesAsync(ct);
-        }, cancellationToken);
+                await _db.SaveChangesAsync(ct);
+            },
+            cancellationToken);
 
         return DocumentDto.From(document);
     }
@@ -240,77 +244,79 @@ public sealed class CashboxService : ICashboxService
         var direction = (CashboxEntryDirection)request.Direction;
 
         FinancialDocuments document = null!;
-        await _db.ExecuteInTransactionAsync(async ct =>
-        {
-            if (direction == CashboxEntryDirection.In)
+        await _db.ExecuteInTransactionAsync(
+            async ct =>
             {
-                if (!request.Rate.HasValue)
+                if (direction == CashboxEntryDirection.In)
                 {
-                    throw new AppValidationException("rate is required for inflows");
-                }
-
-                ValidateRate(request.Rate.Value, box, _tenantProfile.FunctionalCurrencyCode);
-                var rate = request.Rate.Value;
-                document = await CreatePostedDocumentAsync(box, DocType.ManualJournal, request.Amount, rate, request.Notes, ct);
-
-                await AddEntryAsync(box, document, CashboxEntryDirection.In, request.Amount, occurredAt, request.Notes, ct);
-                await AddLotAsync(box, document, request.Amount, rate, occurredAt, request.Notes, ct);
-
-                // قيد: Dr النقد / Cr حساب المقابل — 07 §12
-                var cashAccountId = RequireAccountId(AccountCodes.Cash);
-                var book = MwaCalculator.BookValue(request.Amount, rate);
-                await _journals.CreateEntryAsync(
-                    document.TenantId,
-                    document,
-                    occurredAt,
-                    request.Notes ?? "cash in " + box.Name,
-                    false,
-                    null,
-                    new[]
+                    if (!request.Rate.HasValue)
                     {
-                        new JournalLineSpec(cashAccountId, book, 0, box.CurrencyCode, request.Amount, request.Notes, box.Id, null, null, null),
-                        new JournalLineSpec(counterAccountId, 0, book, box.CurrencyCode, request.Amount, request.Notes, null, null, null, null),
-                    },
-                    ct);
-            }
-            else
-            {
-                if (DerivedBalance(box.Id, null) < request.Amount)
-                {
-                    throw new AppValidationException("insufficient balance in cashbox");
+                        throw new AppValidationException("rate is required for inflows");
+                    }
+
+                    ValidateRate(request.Rate.Value, box, _tenantProfile.FunctionalCurrencyCode);
+                    var rate = request.Rate.Value;
+                    document = await CreatePostedDocumentAsync(box, DocType.ManualJournal, request.Amount, rate, request.Notes, ct);
+
+                    await AddEntryAsync(box, document, CashboxEntryDirection.In, request.Amount, occurredAt, request.Notes, ct);
+                    await AddLotAsync(box, document, request.Amount, rate, occurredAt, request.Notes, ct);
+
+                    // قيد: Dr النقد / Cr حساب المقابل — 07 §12
+                    var cashAccountId = RequireAccountIdByCode(AccountCodes.Cash);
+                    var book = MwaCalculator.BookValue(request.Amount, rate);
+                    await _journals.CreateEntryAsync(
+                        document.TenantId,
+                        document,
+                        occurredAt,
+                        request.Notes ?? "cash in " + box.Name,
+                        false,
+                        null,
+                        new[]
+                        {
+                            new JournalLineSpec(cashAccountId, book, 0, box.CurrencyCode, request.Amount, request.Notes, box.Id, null, null, null),
+                            new JournalLineSpec(counterAccountId, 0, book, box.CurrencyCode, request.Amount, request.Notes, null, null, null, null),
+                        },
+                        ct);
                 }
-
-                // المنصرف بقيمة MWA الدفترية (07 §12) — MWA موحد للخزينة (OD-4)
-                var rate = box.CurrencyCode == _tenantProfile.FunctionalCurrencyCode ? 1 : CurrentMwaRate(box.Id);
-                if (rate <= 0)
+                else
                 {
-                    throw new AppValidationException("cashbox has no lots to value the outflow");
-                }
-
-                document = await CreatePostedDocumentAsync(box, DocType.ManualJournal, request.Amount, rate, request.Notes, ct);
-
-                await AddEntryAsync(box, document, CashboxEntryDirection.Out, request.Amount, occurredAt, request.Notes, ct);
-
-                // قيد: Dr حساب المقابل / Cr النقد (بقيمة MWA)
-                var cashAccountId = RequireAccountId(AccountCodes.Cash);
-                var book = MwaCalculator.BookValue(request.Amount, rate);
-                await _journals.CreateEntryAsync(
-                    document.TenantId,
-                    document,
-                    occurredAt,
-                    request.Notes ?? "cash out " + box.Name,
-                    false,
-                    null,
-                    new[]
+                    if (DerivedBalance(box.Id, null) < request.Amount)
                     {
-                        new JournalLineSpec(counterAccountId, book, 0, box.CurrencyCode, request.Amount, request.Notes, null, null, null, null),
-                        new JournalLineSpec(cashAccountId, 0, book, box.CurrencyCode, request.Amount, request.Notes, box.Id, null, null, null),
-                    },
-                    ct);
-            }
+                        throw new AppValidationException("insufficient balance in cashbox");
+                    }
 
-            await _db.SaveChangesAsync(ct);
-        }, cancellationToken);
+                    // المنصرف بقيمة MWA الدفترية (07 §12) — MWA موحد للخزينة (OD-4)
+                    var rate = box.CurrencyCode == _tenantProfile.FunctionalCurrencyCode ? 1 : CurrentMwaRate(box.Id);
+                    if (rate <= 0)
+                    {
+                        throw new AppValidationException("cashbox has no lots to value the outflow");
+                    }
+
+                    document = await CreatePostedDocumentAsync(box, DocType.ManualJournal, request.Amount, rate, request.Notes, ct);
+
+                    await AddEntryAsync(box, document, CashboxEntryDirection.Out, request.Amount, occurredAt, request.Notes, ct);
+
+                    // قيد: Dr حساب المقابل / Cr النقد (بقيمة MWA)
+                    var cashAccountId = RequireAccountIdByCode(AccountCodes.Cash);
+                    var book = MwaCalculator.BookValue(request.Amount, rate);
+                    await _journals.CreateEntryAsync(
+                        document.TenantId,
+                        document,
+                        occurredAt,
+                        request.Notes ?? "cash out " + box.Name,
+                        false,
+                        null,
+                        new[]
+                        {
+                            new JournalLineSpec(counterAccountId, book, 0, box.CurrencyCode, request.Amount, request.Notes, null, null, null, null),
+                            new JournalLineSpec(cashAccountId, 0, book, box.CurrencyCode, request.Amount, request.Notes, box.Id, null, null, null),
+                        },
+                        ct);
+                }
+
+                await _db.SaveChangesAsync(ct);
+            },
+            cancellationToken);
 
         return DocumentDto.From(document);
     }
@@ -524,6 +530,11 @@ public sealed class CashboxService : ICashboxService
 
         return accountId;
     }
+
+    private long RequireAccountIdByCode(string code) =>
+        _db.Set<ChartOfAccounts>().Where(a => a.Code == code && a.IsActive).Select(a => a.Id).FirstOrDefault() is long id && id > 0
+            ? id
+            : throw new NotFoundException("account not found in chart of accounts: " + code);
 
     private static CashboxDto ToDto(Entities.Cashboxes box) =>
         new(box.Id, box.Name, box.CurrencyCode, box.Type, box.IsActive, box.CachedBalance, box.MwaBookRate);

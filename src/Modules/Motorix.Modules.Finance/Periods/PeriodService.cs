@@ -1,4 +1,5 @@
 using Motorix.BuildingBlocks.Abstractions;
+using Motorix.BuildingBlocks.Api;
 using Motorix.BuildingBlocks.Constants;
 using Motorix.BuildingBlocks.Exceptions;
 using Motorix.Modules.Finance.Entities;
