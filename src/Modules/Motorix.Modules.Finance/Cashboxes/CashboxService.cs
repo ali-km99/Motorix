@@ -66,12 +66,12 @@ public sealed class CashboxService : ICashboxService
             throw new AppValidationException("invalid cashbox type");
         }
 
-        if (_db.Set<Cashboxes>().Any(c => c.Name == request.Name))
+        if (_db.Set<Entities.Cashboxes>().Any(c => c.Name == request.Name))
         {
             throw new AppException(ErrorCodes.Conflict, HttpStatus.Conflict, "cashbox name already used in this showroom");
         }
 
-        var box = new Cashboxes
+        var box = new Entities.Cashboxes
         {
             TenantId = tenantId,
             Name = request.Name,
@@ -92,7 +92,7 @@ public sealed class CashboxService : ICashboxService
         var box = RequireCashbox(cashboxId);
         if (request.Name is not null && request.Name != box.Name)
         {
-            if (_db.Set<Cashboxes>().Any(c => c.Name == request.Name && c.Id != box.Id))
+            if (_db.Set<Entities.Cashboxes>().Any(c => c.Name == request.Name && c.Id != box.Id))
             {
                 throw new AppException(ErrorCodes.Conflict, HttpStatus.Conflict, "cashbox name already used in this showroom");
             }
@@ -113,7 +113,7 @@ public sealed class CashboxService : ICashboxService
     public async Task<IReadOnlyList<CashboxDto>> ListAsync(CancellationToken cancellationToken = default)
     {
         await Task.CompletedTask;
-        return _db.Set<Cashboxes>().OrderBy(c => c.Name).ToList().Select(ToDto).ToList();
+        return _db.Set<Entities.Cashboxes>().OrderBy(c => c.Name).ToList().Select(ToDto).ToList();
     }
 
     public async Task<DocumentDto> CreateOpeningBalanceAsync(OpeningBalanceRequest request, CancellationToken cancellationToken = default)
@@ -379,7 +379,7 @@ public sealed class CashboxService : ICashboxService
         }
     }
 
-    private static void ValidateRate(decimal rate, Cashboxes box, string functionalCurrencyCode)
+    private static void ValidateRate(decimal rate, Entities.Cashboxes box, string functionalCurrencyCode)
     {
         if (rate <= 0)
         {
@@ -400,7 +400,7 @@ public sealed class CashboxService : ICashboxService
     }
 
     private async Task<FinancialDocuments> CreatePostedDocumentAsync(
-        Cashboxes box,
+        Entities.Cashboxes box,
         DocType docType,
         decimal originalAmount,
         decimal rate,
@@ -436,7 +436,7 @@ public sealed class CashboxService : ICashboxService
     }
 
     private async Task<CashboxEntries> AddEntryAsync(
-        Cashboxes box,
+        Entities.Cashboxes box,
         FinancialDocuments document,
         CashboxEntryDirection direction,
         decimal amount,
@@ -467,7 +467,7 @@ public sealed class CashboxService : ICashboxService
         return entry;
     }
 
-    private async Task AddLotAsync(Cashboxes box, FinancialDocuments document, decimal units, decimal rate, DateTime lotDate, string? notes, CancellationToken cancellationToken)
+    private async Task AddLotAsync(Entities.Cashboxes box, FinancialDocuments document, decimal units, decimal rate, DateTime lotDate, string? notes, CancellationToken cancellationToken)
     {
         _db.Add(new CurrencyLots
         {
@@ -511,8 +511,8 @@ public sealed class CashboxService : ICashboxService
 
     private decimal CurrentMwaRate(long cashboxId) => MwaCalculator.ComputeRate(ActiveLots(cashboxId));
 
-    private Cashboxes RequireCashbox(long cashboxId) =>
-        _db.Set<Cashboxes>().FirstOrDefault(c => c.Id == cashboxId)
+    private Entities.Cashboxes RequireCashbox(long cashboxId) =>
+        _db.Set<Entities.Cashboxes>().FirstOrDefault(c => c.Id == cashboxId)
             ?? throw new NotFoundException("cashbox not found");
 
     private long RequireAccountId(long accountId)
@@ -525,7 +525,7 @@ public sealed class CashboxService : ICashboxService
         return accountId;
     }
 
-    private static CashboxDto ToDto(Cashboxes box) =>
+    private static CashboxDto ToDto(Entities.Cashboxes box) =>
         new(box.Id, box.Name, box.CurrencyCode, box.Type, box.IsActive, box.CachedBalance, box.MwaBookRate);
 
     private static LotDto ToLotDto(CurrencyLots lot, bool sourceReversed) =>
