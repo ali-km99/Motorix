@@ -1,9 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- TargetFramework/Nullable/ImplicitUsings تأتي من Directory.Build.props (مصدر واحد) -->
     <RootNamespace>Motorix.Infrastructure</RootNamespace>
     <AssemblyName>Motorix.Infrastructure</AssemblyName>
   </PropertyGroup>

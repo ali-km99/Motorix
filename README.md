@@ -1,6 +1,6 @@
 # 🚗 Motorix — Motor Link (إعادة بناء من الصفر)
 
-منصة معارض سيارات متعددة المستأجرين (SaaS) + سوق عام موثوق — **.NET 8 + Vue 3**.
+منصة معارض سيارات متعددة المستأجرين (SaaS) + سوق عام موثوق — **.NET 10 (LTS) + Vue 3**.
 
 > إعادة بناء نظيفة لنفس النظام السابق، بمعمارية Modular Monolith وتصميم ERD احترافي.
 > النسخة السابقة تراكمت عليها مشاكل (B1–B15) — هذه النسخة تعالجها من الجذور.
@@ -23,7 +23,7 @@
 | [docs/10-financial-api-contract.md](docs/10-financial-api-contract.md) | عقد API مالي مبدئي (OD-6) |
 | [docs/schema.sql](docs/schema.sql) | DDL مرجعي كامل (SQL Server — 55 جدولاً) |
 
-**الحالة:** التصميم مكتمل والقرارات كلها معتمدة (OD-1…OD-7 + P-1/P-2) — **المرحلة 0 (التأسيس) منفّذة**: حلول .NET 8 Modular Monolith، نموذج EF Core 8 (55 جدولاً من `docs/schema.sql` عبر توليد آلي)، Migration ابتدائي + Seed (02 §11)، اتفاقيات (غلاف API + أخطاء موحدة + ترقيم + تسجيل)، اختبارات XUnit + تحقق اتساق التصميم↔الكود، وCI أخضر ✅ (build + format + unit tests + سكربت ترحيل SQL + ترحيل كامل على SQL Server 2022 فارغ: 55 جدولاً + Seed).
+**الحالة:** التصميم مكتمل والقرارات كلها معتمدة (OD-1…OD-7 + P-1/P-2) — **المرحلة 0 (التأسيس) منفّذة**: حلول .NET 10 Modular Monolith، نموذج EF Core 10 (55 جدولاً من `docs/schema.sql` عبر توليد آلي)، Migration ابتدائي + Seed (02 §11)، اتفاقيات (غلاف API + أخطاء موحدة + ترقيم + تسجيل)، اختبارات XUnit + تحقق اتساق التصميم↔الكود، وCI أخضر ✅ (build + format + unit tests + سكربت ترحيل SQL + ترحيل كامل على SQL Server 2022 فارغ: 55 جدولاً + Seed).
 
 ---
 
@@ -45,13 +45,15 @@
 ## 🚀 التشغيل المحلي (المرحلة 0)
 
 ```bash
+# 0) المتطلبات: .NET SDK 10.x (يقبل global.json 10.0.1xx فأحدث — جهازك: 10.0.204 ✓)
 # 1) قاعدة البيانات
 docker compose up -d          # SQL Server 2022 على :1433
 
 # 2) الـ API (يُرحِّل المخطط ويُزرع البيانات تلقائياً عند الإقلاع)
 dotnet run --project src/Web/Motorix.Web     # http://localhost:5080
 
-# 3) الاختبارات
+# 3) البناء والاختبارات (الأوامر الصحيحة)
+dotnet build
 dotnet test tests/Motorix.Tests/Motorix.Tests.csproj --filter "Category!=Integration"
 
 # التحقق من الترحيل على DB فارغة (يحتاج SQL Server):

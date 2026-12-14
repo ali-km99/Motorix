@@ -11,7 +11,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
     /// <inheritdoc />
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
-            modelBuilder.HasAnnotation("ProductVersion", "8.0.11");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.10");
 
             modelBuilder.Entity<Motorix.Modules.Dealer.Entities.AccountingPeriods>(entity =>
             {
