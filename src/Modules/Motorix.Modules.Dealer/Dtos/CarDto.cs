@@ -32,7 +32,7 @@ public sealed record CarDto(
     string Slug,
     DateTime? PublishedAt)
 {
-    public static CarDto From(Cars car) =>
+    public static CarDto From(Entities.Cars car) =>
         new(
             car.Id, car.StatusId, car.Brand, car.Model, car.Year, car.ExteriorColor, car.InteriorColor,
             car.SellingPrice, car.ListingCurrencyCode, car.VinNumber, car.NumberOfSeats, car.Transmission,
