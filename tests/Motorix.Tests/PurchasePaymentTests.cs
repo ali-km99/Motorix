@@ -72,7 +72,12 @@ public class PurchasePaymentTests
         var supplierId = await NewSupplierAsync(suppliers);
 
         var draft = await invoices.CreateDraftAsync(new CreatePurchaseInvoiceRequest(
-            supplierId, "KRW", null, DateTime.UtcNow.AddDays(30), 0.01m, "container 1",
+            supplierId,
+            "KRW",
+            null,
+            DateTime.UtcNow.AddDays(30),
+            0.01m,
+            "container 1",
             new[]
             {
                 new PurchaseLineSpec(carA, "unit A", 12000000m, null),
@@ -109,13 +114,18 @@ public class PurchasePaymentTests
         var fx = new FinanceTestServices();
         var (suppliers, invoices, payments, _) = CreateServices(fx);
         var krw = await fx.CreateCashboxAsync("Seoul KRW", "KRW");
-        await FundAsync(fx, krw.Id, 3000000m, 0.01m);
+        await FundAsync(fx, krw.Id, 20000000m, 0.01m);
         var carA = NewCar(fx, "kia-a");
         var carB = NewCar(fx, "kia-b");
         var supplierId = await NewSupplierAsync(suppliers);
 
         var invoice = await invoices.CreateDraftAsync(new CreatePurchaseInvoiceRequest(
-            supplierId, "KRW", null, DateTime.UtcNow.AddDays(30), 0.01m, null,
+            supplierId,
+            "KRW",
+            null,
+            DateTime.UtcNow.AddDays(30),
+            0.01m,
+            null,
             new[]
             {
                 new PurchaseLineSpec(carA, null, 12000000m, null),
@@ -125,9 +135,12 @@ public class PurchasePaymentTests
         var componentsBefore = fx.Db.Set<VehicleCostComponents>().Where(c => c.SourceDocumentId == invoice.DocumentId).Select(c => c.FunctionalAmount).ToList();
 
         var payment = await payments.CreateAsync(new CreatePaymentRequest(
-            supplierId, krw.Id, 5000000m,
+            supplierId,
+            krw.Id,
+            5000000m,
             new[] { new PaymentApplicationSpec(invoice.DocumentId, null, 5000000m, 50000m, null) },
-            null, "first installment"));
+            null,
+            "first installment"));
 
         Assert.Equal(5000000m, payment.Amount);
         Assert.Equal(50000m, payment.AppliedFunctional);
@@ -151,19 +164,27 @@ public class PurchasePaymentTests
         var fx = new FinanceTestServices();
         var (suppliers, invoices, payments, _) = CreateServices(fx);
         var krw = await fx.CreateCashboxAsync("Seoul KRW", "KRW");
-        await FundAsync(fx, krw.Id, 3000000m, 0.01m);
+        await FundAsync(fx, krw.Id, 20000000m, 0.01m);
         var carA = NewCar(fx, "kia-a");
         var supplierId = await NewSupplierAsync(suppliers);
 
         var invoice = await invoices.CreateDraftAsync(new CreatePurchaseInvoiceRequest(
-            supplierId, "KRW", null, null, 0.01m, null,
+            supplierId,
+            "KRW",
+            null,
+            null,
+            0.01m,
+            null,
             new[] { new PurchaseLineSpec(carA, null, 10000000m, null) }));
         await invoices.PostAsync(invoice.DocumentId);
 
         var payment = await payments.CreateAsync(new CreatePaymentRequest(
-            supplierId, krw.Id, 4000000m,
+            supplierId,
+            krw.Id,
+            4000000m,
             new[] { new PaymentApplicationSpec(invoice.DocumentId, null, 4000000m, 40000m, null) },
-            null, null));
+            null,
+            null));
         await payments.ReverseAsync(payment.DocumentId, "wrong amount");
 
         // العكس مستقل عن الفاتورة (#18): الالتزام يعود كاملاً والفاتورة سليمة
@@ -185,16 +206,24 @@ public class PurchasePaymentTests
         var supplierId = await NewSupplierAsync(suppliers);
 
         var invoice = await invoices.CreateDraftAsync(new CreatePurchaseInvoiceRequest(
-            supplierId, "LYD", null, null, null, null,
+            supplierId,
+            "LYD",
+            null,
+            null,
+            null,
+            null,
             new[] { new PurchaseLineSpec(carA, null, 100000m, null) }));
         await invoices.PostAsync(invoice.DocumentId);
 
         foreach (var amount in new[] { 30000m, 30000m, 40000m })
         {
             await payments.CreateAsync(new CreatePaymentRequest(
-                supplierId, lyd.Id, amount,
+                supplierId,
+                lyd.Id,
+                amount,
                 new[] { new PaymentApplicationSpec(invoice.DocumentId, null, amount, amount, null) },
-                null, null));
+                null,
+                null));
         }
 
         var view = await invoices.GetAsync(invoice.DocumentId);
@@ -203,9 +232,12 @@ public class PurchasePaymentTests
 
         // إسند يتجاوز المستحق مرفوض (SC-18)
         await Assert.ThrowsAsync<AppValidationException>(() => payments.CreateAsync(new CreatePaymentRequest(
-            supplierId, lyd.Id, 1000m,
+            supplierId,
+            lyd.Id,
+            1000m,
             new[] { new PaymentApplicationSpec(invoice.DocumentId, null, 1000m, 1000m, null) },
-            null, null)));
+            null,
+            null)));
     }
 
     [Fact]
@@ -219,14 +251,22 @@ public class PurchasePaymentTests
         var supplierId = await NewSupplierAsync(suppliers);
 
         var invoice = await invoices.CreateDraftAsync(new CreatePurchaseInvoiceRequest(
-            supplierId, "LYD", null, null, null, null,
+            supplierId,
+            "LYD",
+            null,
+            null,
+            null,
+            null,
             new[] { new PurchaseLineSpec(carA, null, 50000m, null) }));
         await invoices.PostAsync(invoice.DocumentId);
 
         var request = new CreatePaymentRequest(
-            supplierId, lyd.Id, 50000m,
+            supplierId,
+            lyd.Id,
+            50000m,
             new[] { new PaymentApplicationSpec(invoice.DocumentId, null, 50000m, 50000m, null) },
-            null, null);
+            null,
+            null);
         var first = await fx.Idempotency.ExecuteAsync(
             "pay-1", "POST /api/v1/finance/payments", "hash", token => payments.CreateAsync(request, token), CancellationToken.None);
         var replay = await fx.Idempotency.ExecuteAsync(
@@ -248,31 +288,39 @@ public class PurchasePaymentTests
         var supplierId = await NewSupplierAsync(suppliers);
 
         var invoice = await invoices.CreateDraftAsync(new CreatePurchaseInvoiceRequest(
-            supplierId, "USD", null, null, 4.5m, null,
-            new[] { new PurchaseLineSpec(carA, null, 1000m, null) }));
+            supplierId,
+            "USD",
+            null,
+            null,
+            4.5m,
+            null,
+            new[] { new PurchaseLineSpec(carA, null, 150m, null) }));
         await invoices.PostAsync(invoice.DocumentId);
 
         var payment = await payments.CreateAsync(new CreatePaymentRequest(
-            supplierId, usd.Id, 1000m,
-            new[] { new PaymentApplicationSpec(invoice.DocumentId, null, 1000m, 4500m, null) },
-            null, null));
+            supplierId,
+            usd.Id,
+            150m,
+            new[] { new PaymentApplicationSpec(invoice.DocumentId, null, 150m, 675m, null) },
+            null,
+            null));
 
-        // الخصم بالقيمة المحمَّلة والخروج بقيمة MWA (4.53333333) — الفرق فرق محقق في قيد مستقل
-        Assert.Equal(4533.3333m, payment.FunctionalAmount);
-        Assert.Equal(33.3333m, payment.RealizedFx);
+        // الخصم بالقيمة المحمَّلة والخروج بقيمة MWA (4.53333333) — الفرق فرق محقق في قيد مستقل (OD-4)
+        Assert.Equal(680.0000m, payment.FunctionalAmount);
+        Assert.Equal(5.0000m, payment.RealizedFx);
         var journal = fx.Db.Set<JournalEntries>().Single(j => j.DocumentId == payment.DocumentId);
         var lines = fx.Db.Set<JournalLines>().Where(l => l.EntryId == journal.Id).ToList();
         Assert.Equal(lines.Sum(l => l.Debit), lines.Sum(l => l.Credit));
         var fxLine = Assert.Single(lines, l => l.AccountId == fx.AccountId("6200"));
-        Assert.Equal(33.3333m, fxLine.Debit);
-        Assert.Equal(4500m, lines.Single(l => l.AccountId == fx.AccountId("2000")).Debit);
+        Assert.Equal(5.0000m, fxLine.Debit);
+        Assert.Equal(675m, lines.Single(l => l.AccountId == fx.AccountId("2000")).Debit);
 
         // سجل اللوتات كاملاً (OD-4) — والتكلفة لا تتغير
         var usdLots = fx.Db.Set<CurrencyLots>().Where(l => l.CashboxId == usd.Id).ToList();
         Assert.Equal(2, usdLots.Count);
         Assert.Contains(usdLots, l => l.UnitsReceived == 100m && l.EffectiveRate == 4.5m);
         Assert.Contains(usdLots, l => l.UnitsReceived == 50m && l.EffectiveRate == 4.6m);
-        Assert.Equal(4500m, fx.Db.Set<VehicleCostComponents>().Single(c => c.SourceDocumentId == invoice.DocumentId).FunctionalAmount);
+        Assert.Equal(675m, fx.Db.Set<VehicleCostComponents>().Single(c => c.SourceDocumentId == invoice.DocumentId).FunctionalAmount);
     }
 
     [Fact]
@@ -287,22 +335,35 @@ public class PurchasePaymentTests
         var supplierId = await NewSupplierAsync(suppliers);
 
         var first = await invoices.CreateDraftAsync(new CreatePurchaseInvoiceRequest(
-            supplierId, "LYD", null, null, null, null,
+            supplierId,
+            "LYD",
+            null,
+            null,
+            null,
+            null,
             new[] { new PurchaseLineSpec(carA, null, 100000m, null) }));
         await invoices.PostAsync(first.DocumentId);
         var second = await invoices.CreateDraftAsync(new CreatePurchaseInvoiceRequest(
-            supplierId, "LYD", null, null, null, null,
+            supplierId,
+            "LYD",
+            null,
+            null,
+            null,
+            null,
             new[] { new PurchaseLineSpec(carB, null, 50000m, null) }));
         await invoices.PostAsync(second.DocumentId);
 
         var payment = await payments.CreateAsync(new CreatePaymentRequest(
-            supplierId, lyd.Id, 150000m,
+            supplierId,
+            lyd.Id,
+            150000m,
             new[]
             {
                 new PaymentApplicationSpec(first.DocumentId, null, 100000m, 100000m, null),
                 new PaymentApplicationSpec(second.DocumentId, null, 50000m, 50000m, null),
             },
-            null, null));
+            null,
+            null));
 
         Assert.Equal(2, payment.Applications.Count);
         Assert.Equal(150000m, payment.Applications.Sum(a => a.AppliedFunctional));
@@ -322,19 +383,30 @@ public class PurchasePaymentTests
         var supplierId = await NewSupplierAsync(suppliers);
 
         var invoice = await invoices.CreateDraftAsync(new CreatePurchaseInvoiceRequest(
-            supplierId, "LYD", null, null, null, null,
+            supplierId,
+            "LYD",
+            null,
+            null,
+            null,
+            null,
             new[] { new PurchaseLineSpec(carA, null, 100000m, null) }));
         await invoices.PostAsync(invoice.DocumentId);
         await payments.CreateAsync(new CreatePaymentRequest(
-            supplierId, lyd.Id, 100000m,
+            supplierId,
+            lyd.Id,
+            100000m,
             new[] { new PaymentApplicationSpec(invoice.DocumentId, null, 100000m, 100000m, null) },
-            null, null));
+            null,
+            null));
 
         // عكس مفرغ لفاتورة مدفوعة مرفوض — مسار البديل إلزامي (BR-R3)
         await Assert.ThrowsAsync<AppException>(() => invoices.ReverseAsync(invoice.DocumentId, "wrong lines"));
 
         var replacement = await invoices.ReplaceAsync(invoice.DocumentId, new ReplacePurchaseInvoiceRequest(
-            "wrong lines", null, null, null,
+            "wrong lines",
+            null,
+            null,
+            null,
             new[]
             {
                 new PurchaseLineSpec(carA, null, 60000m, null),
@@ -371,14 +443,22 @@ public class PurchasePaymentTests
         var supplierId = await NewSupplierAsync(suppliers);
 
         var invoice = await invoices.CreateDraftAsync(new CreatePurchaseInvoiceRequest(
-            supplierId, "KRW", null, null, 0.01m, null,
+            supplierId,
+            "KRW",
+            null,
+            null,
+            0.01m,
+            null,
             new[] { new PurchaseLineSpec(carA, null, 100000m, null) }));
         await invoices.PostAsync(invoice.DocumentId);
 
         var payment = await payments.CreateAsync(new CreatePaymentRequest(
-            supplierId, krw.Id, 100000m,
+            supplierId,
+            krw.Id,
+            100000m,
             new[] { new PaymentApplicationSpec(invoice.DocumentId, null, 100000m, 1000m, null) },
-            null, null));
+            null,
+            null));
 
         // فرق العملة المحقق قيد مستقل — التكلفة لا تتغير (OD-4/SC-43)
         Assert.Equal(1200m, payment.FunctionalAmount);
@@ -396,7 +476,12 @@ public class PurchasePaymentTests
         var supplierId = await NewSupplierAsync(suppliers);
 
         var payment = await payments.CreateAsync(new CreatePaymentRequest(
-            supplierId, krw.Id, 500000m, null, null, "advance"));
+            supplierId,
+            krw.Id,
+            500000m,
+            null,
+            null,
+            "advance"));
 
         Assert.Equal(0m, payment.AppliedFunctional);
         Assert.Equal(5000m, payment.AdvanceFunctional);
@@ -420,7 +505,12 @@ public class PurchasePaymentTests
         var supplierId = await NewSupplierAsync(suppliers);
 
         var invoice = await invoices.CreateDraftAsync(new CreatePurchaseInvoiceRequest(
-            supplierId, "LYD", null, null, null, null,
+            supplierId,
+            "LYD",
+            null,
+            null,
+            null,
+            null,
             new[] { new PurchaseLineSpec(carA, null, 100000m, null) }));
         await invoices.PostAsync(invoice.DocumentId);
 
@@ -442,13 +532,20 @@ public class PurchasePaymentTests
         // إسناد دفعة للقسط الأول + حدود القسط
         var first = schedule[0];
         await payments.CreateAsync(new CreatePaymentRequest(
-            supplierId, lyd.Id, 30000m,
+            supplierId,
+            lyd.Id,
+            30000m,
             new[] { new PaymentApplicationSpec(invoice.DocumentId, first.Id, 30000m, 30000m, null) },
-            null, null));
+            null,
+            null));
         await Assert.ThrowsAsync<AppValidationException>(() => payments.CreateAsync(new CreatePaymentRequest(
-            supplierId, lyd.Id, 25000m,
+            supplierId,
+            lyd.Id,
+            25000m,
             new[] { new PaymentApplicationSpec(invoice.DocumentId, first.Id, 25000m, 25000m, null) },
-            null, null)));
+            null,
+            null)));
+
     }
 
     [Fact]
@@ -462,13 +559,21 @@ public class PurchasePaymentTests
         var supplierId = await NewSupplierAsync(suppliers);
 
         var invoice = await invoices.CreateDraftAsync(new CreatePurchaseInvoiceRequest(
-            supplierId, "LYD", null, null, null, null,
+            supplierId,
+            "LYD",
+            null,
+            null,
+            null,
+            null,
             new[] { new PurchaseLineSpec(carA, null, 100000m, null) }));
         await invoices.PostAsync(invoice.DocumentId);
         await payments.CreateAsync(new CreatePaymentRequest(
-            supplierId, lyd.Id, 40000m,
+            supplierId,
+            lyd.Id,
+            40000m,
             new[] { new PaymentApplicationSpec(invoice.DocumentId, null, 40000m, 40000m, null) },
-            null, null));
+            null,
+            null));
 
         var balance = await suppliers.GetBalanceAsync(supplierId);
         Assert.Equal(100000m, balance.ObligationsFunctional);
@@ -487,7 +592,12 @@ public class PurchasePaymentTests
         fx.Db.SaveChanges();
 
         var invoice = await invoices.CreateDraftAsync(new CreatePurchaseInvoiceRequest(
-            supplierId, "KRW", null, null, null, null,
+            supplierId,
+            "KRW",
+            null,
+            null,
+            null,
+            null,
             new[] { new PurchaseLineSpec(carA, null, 1000000m, null) }));
 
         // سعر المعاملة من FxRates عند عدم توثيقه — لا يُشتق من قيمة اللوت (07 §4.1)
