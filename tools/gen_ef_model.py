@@ -583,13 +583,13 @@ public partial class InitialCreate : Migration
         CREATE VIEW dbo.v_FxExposure AS
         SELECT b.TenantId, b.CurrencyCode,
                b.Balance AS CashboxBalance,
-               COALESCE(REPLACE(STR(r.RateToFunctional, 30, 8), ' ', ''), '0') AS RateToFunctionalText
+               COALESCE(REPLACE(STR(r.Rate, 30, 8), ' ', ''), '0') AS RateToFunctionalText
         FROM dbo.v_CashboxBalances b
         OUTER APPLY (
-            SELECT TOP 1 r2.RateToFunctional
+            SELECT TOP 1 r2.Rate
             FROM dbo.FxRates r2
-            WHERE r2.TenantId = b.TenantId AND r2.CurrencyCode = b.CurrencyCode
-            ORDER BY r2.EffectiveAt DESC
+            WHERE r2.CurrencyCode = b.CurrencyCode
+            ORDER BY r2.RateDate DESC
         ) r;
         \"\"\";
 

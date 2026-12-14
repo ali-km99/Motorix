@@ -187,8 +187,8 @@ public class TreasuryCoreTests
         Assert.Equal(4.6m, lotsAfter.MwaBookRate);
         Assert.Equal(50m, lotsAfter.ActiveUnits);
 
-        // العكس لا يحذف التاريخ: اللوت الأصلي ظاهر مع علامة المصدر المُعكس
-        Assert.Equal(3, lotsAfter.Lots.Count);
+        // العكس لا يحذف التاريخ: اللوت الأصلي ظاهر مع علامة المصدر المُعكس (لا حذف ولا لوت سالب)
+        Assert.Equal(2, lotsAfter.Lots.Count);
         Assert.Contains(lotsAfter.Lots, l => l.SourceReversed && l.UnitsReceived == 100m);
     }
 }

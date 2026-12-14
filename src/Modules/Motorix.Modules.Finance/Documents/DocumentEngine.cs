@@ -131,12 +131,16 @@ public sealed class DocumentEngine : IDocumentEngine
         EnsureNotReversed(original);
 
         var replacement = await CreateReplacementDraftAsync(original, reason, cancellationToken);
-        await PostAsync(replacement.Id, cancellationToken);
 
-        original.Status = (int)DocumentStatus.Reversed;
+        // المؤشر الخلفي قبل الترقيل — محرك الترقيل يشتق آثار البديل من الأصل عبر ReplacedById
         original.ReplacedById = replacement.Id;
         original.CorrectionReason = reason;
         original.UpdatedAt = _clock.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken);
+
+        await PostAsync(replacement.Id, cancellationToken);
+
+        original.Status = (int)DocumentStatus.Reversed;
         await _db.SaveChangesAsync(cancellationToken);
         return replacement;
     }
