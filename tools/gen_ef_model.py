@@ -633,7 +633,9 @@ def emit_csprojs():
     p = lambda n: f'<ProjectReference Include="..\\..\\..\\{n}" />'
     write("src/BuildingBlocks/Motorix.BuildingBlocks/Motorix.BuildingBlocks.csproj",
           CSPROJ.format(sdk="Microsoft.NET.Sdk", ns="Motorix.BuildingBlocks", refs=""))
-    mod_ref = proj_refs(['<ProjectReference Include="..\\..\\BuildingBlocks\\Motorix.BuildingBlocks\\Motorix.BuildingBlocks.csproj" />'])
+    mod_ref = proj_refs(['<ProjectReference Include="..\\..\\BuildingBlocks\\Motorix.BuildingBlocks\\Motorix.BuildingBlocks.csproj" />']) + proj_refs([
+        '<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />',
+    ])
     for mod in ("Identity", "Dealer", "Treasury", "Marketplace", "Platform"):
         write(f"src/Modules/Motorix.Modules.{mod}/Motorix.Modules.{mod}.csproj",
               CSPROJ.format(sdk="Microsoft.NET.Sdk", ns=f"Motorix.Modules.{mod}", refs=mod_ref))
@@ -647,6 +649,7 @@ def emit_csprojs():
     ]) + proj_refs([
         '<PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />',
         '<PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />',
+        '<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />',
     ])
     write("src/Infrastructure/Motorix.Infrastructure/Motorix.Infrastructure.csproj",
           CSPROJ.format(sdk="Microsoft.NET.Sdk", ns="Motorix.Infrastructure", refs=infra_refs))

@@ -37,6 +37,7 @@ dotnet_diagnostic.SA1513.severity = none
 dotnet_diagnostic.SA1516.severity = none
 dotnet_diagnostic.SA1518.severity = none
 dotnet_diagnostic.SA1028.severity = none
+dotnet_diagnostic.SA0001.severity = none
 
 # الكود المولَّد آلياً (tools/gen_ef_model.py) — لا يمسّه المُنسِّق
 [**/Migrations/*.cs]
