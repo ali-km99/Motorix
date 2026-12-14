@@ -678,7 +678,6 @@ def emit_csprojs():
     write("src/BuildingBlocks/Motorix.BuildingBlocks/Motorix.BuildingBlocks.csproj",
           CSPROJ.format(sdk="Microsoft.NET.Sdk", ns="Motorix.BuildingBlocks", refs=""))
     mod_ref = proj_refs(['<ProjectReference Include="..\\..\\BuildingBlocks\\Motorix.BuildingBlocks\\Motorix.BuildingBlocks.csproj" />']) + proj_refs([
-        '<PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />',
         '<FrameworkReference Include="Microsoft.AspNetCore.App" />',
     ])
     mod_extra = {
