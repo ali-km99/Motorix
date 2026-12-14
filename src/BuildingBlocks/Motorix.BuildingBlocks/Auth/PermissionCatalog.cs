@@ -47,7 +47,7 @@ public static class PermissionCatalog
     // المشاركة الخاصة
     public const string SharingManage = "SharingManage";
 
-    // المالية (7 — 02 §3)
+    // المالية (8 — 02 §3 + ملحق 9: PeriodClose صلاحية مستقلة)
     public const string TreasuryView = "TreasuryView";
     public const string TreasuryManage = "TreasuryManage";
     public const string ExchangeCreate = "ExchangeCreate";
@@ -55,6 +55,7 @@ public static class PermissionCatalog
     public const string CostsManage = "CostsManage";
     public const string AccountingView = "AccountingView";
     public const string CogsAdjust = "CogsAdjust";
+    public const string PeriodClose = "PeriodClose";
 
     /// <summary>الكتالوج الكامل المعتمد (Code, Name, Category) — يُزرع في Permissions.</summary>
     public static readonly (string Code, string Name, string Category)[] All =
@@ -89,5 +90,6 @@ public static class PermissionCatalog
         (CostsManage, "إدارة التكاليف", "التكاليف"),
         (AccountingView, "عرض المحاسبة", "المحاسبة"),
         (CogsAdjust, "تعديل التكلفة بعد البيع (خاص — OD-3)", "المحاسبة"),
+        (PeriodClose, "إقفال الفترات المحاسبية (قرار 1 — ملحق 9)", "المحاسبة"),
     };
 }

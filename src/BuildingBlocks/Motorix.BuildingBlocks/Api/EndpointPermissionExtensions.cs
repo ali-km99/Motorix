@@ -13,11 +13,16 @@ public static class EndpointPermissionExtensions
         builder.AddEndpointFilter(async (context, next) =>
         {
             var currentUser = context.HttpContext.RequestServices.GetRequiredService<ICurrentUser>();
-            if (!currentUser.HasPermission(code))
-            {
-                throw new ForbiddenException($"missing permission: {code}");
-            }
-
+            EnsurePermission(currentUser, code);
             return await next(context);
         });
+
+    /// <summary>يرفع ForbiddenException إذا غابت الصلاحية (Owner/PlatformAdmin يتجاوزان داخل HasPermission).</summary>
+    public static void EnsurePermission(ICurrentUser currentUser, string code)
+    {
+        if (!currentUser.HasPermission(code))
+        {
+            throw new ForbiddenException($"missing permission: {code}");
+        }
+    }
 }

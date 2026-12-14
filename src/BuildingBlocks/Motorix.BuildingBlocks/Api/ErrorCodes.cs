@@ -10,6 +10,7 @@ public static class ErrorCodes
     public const string Conflict = "CONFLICT";
     public const string IdempotencyConflict = "IDEMPOTENCY_CONFLICT";
     public const string PeriodClosed = "PERIOD_CLOSED";
+    public const string InsufficientBalance = "INSUFFICIENT_BALANCE";
     public const string RateLimited = "RATE_LIMITED";
     public const string Internal = "INTERNAL_ERROR";
 }

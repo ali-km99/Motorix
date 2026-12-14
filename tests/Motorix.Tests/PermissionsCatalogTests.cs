@@ -5,18 +5,18 @@ using Motorix.BuildingBlocks.Auth;
 
 namespace Motorix.Tests;
 
-/// <summary>الكتالوج المعتمد: 23 أساسية + 7 مالية = 30 فريد، ومطابق للتزيين.</summary>
+/// <summary>الكتالوج المعتمد: 23 أساسية + 8 مالية = 31 فريد (قرار 1 — ملحق 9)، ومطابق للتزيين.</summary>
 public class PermissionsCatalogTests
 {
     [Fact]
-    public void Catalog_Has30UniqueCodes()
+    public void Catalog_Has31UniqueCodes()
     {
-        Assert.Equal(30, PermissionCatalog.All.Length);
-        Assert.Equal(30, PermissionCatalog.All.Select(p => p.Code).Distinct().Count());
+        Assert.Equal(31, PermissionCatalog.All.Length);
+        Assert.Equal(31, PermissionCatalog.All.Select(p => p.Code).Distinct().Count());
     }
 
     [Fact]
-    public void Catalog_FinancialSeven_Present()
+    public void Catalog_FinancialEight_Present()
     {
         var codes = PermissionCatalog.All.Select(p => p.Code).ToHashSet();
         foreach (var code in new[]
@@ -24,7 +24,7 @@ public class PermissionsCatalogTests
                      PermissionCatalog.TreasuryView, PermissionCatalog.TreasuryManage,
                      PermissionCatalog.ExchangeCreate, PermissionCatalog.PurchasesManage,
                      PermissionCatalog.CostsManage, PermissionCatalog.AccountingView,
-                     PermissionCatalog.CogsAdjust,
+                     PermissionCatalog.CogsAdjust, PermissionCatalog.PeriodClose,
                  })
         {
             Assert.Contains(code, codes);

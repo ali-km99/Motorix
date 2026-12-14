@@ -16,12 +16,12 @@ namespace Motorix.Tests;
 /// </summary>
 public sealed class FinanceTestServices
 {
-    public FinanceTestServices(long tenantId = 1, long userId = 12345, string functionalCurrency = "LYD")
+    public FinanceTestServices(long tenantId = 1, long userId = 12345, string functionalCurrency = "LYD", string? sharedStoreName = null)
     {
         Tenant = new FakeTenantContext(tenantId);
         CurrentUser = new FakeCurrentUser(userId);
         var clock = new SystemClock();
-        Db = TestDb.Create(Tenant);
+        Db = sharedStoreName is null ? TestDb.Create(Tenant) : TestDb.CreateShared(sharedStoreName, Tenant);
 
         // دليل حسابات مختصر للاختبار (النظام الفعلي يُزرع في Provision)
         Db.Add(new ChartOfAccounts { TenantId = tenantId, Code = "1000", Name = "Cash", AccountType = 0, NormalSide = 0, IsSystem = true, IsActive = true });

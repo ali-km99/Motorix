@@ -17,6 +17,8 @@ public sealed class ClaimsCurrentUser : ICurrentUser
     public long? UserId =>
         long.TryParse(_principal?.FindFirst("sub")?.Value, out var id) ? id : null;
 
+    public string? Role => _principal?.FindFirst("role")?.Value;
+
     public long RequireUserId() =>
         UserId ?? throw new ForbiddenException("authenticated user required");
 
