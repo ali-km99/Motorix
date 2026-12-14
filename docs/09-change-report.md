@@ -319,3 +319,74 @@
 - **Web:** Program (JWT + RateLimiter + سياقات)، appsettings (قسم Jwt).
 - **الاختبارات:** 8 ملفات جديدة + تحديث `TestDb` (متجر مشترك) + `TenantProvisionTests`/`DatabaseMigrationTests`/`GlobalSeedTests`.
 - **التوليد:** `tools/gen_ef_model.py` يولد `MotorixDbContext.Filters.cs` (39 HasQueryFilter) + `IAppDbContext` + FrameworkReference للوحدات.
+
+# 📌 ملحق 7 — تنفيذ المرحلة 2 (النواة المالية ⭐) — 14 ديسمبر 2026
+
+> مدموجة عبر PR #9 (التراكم: `d86a4af` → `57c7c91` على قمة `main=56151f2`). CI أخضر بالكامل (بناء + صياغة + كل الاختبارات + ترحيل SQL Server الفعلي).
+
+## نطاق المرحلة المنفَّذ
+كل مهام docs/03 المرحلة 2 + بوابة الاختبارات المطلوبة:
+
+1. **محرّك المستندات** — `DocumentEngine`: `Draft → Posted → Reversed / Replaced`؛ الترقيل يولّد الأثر المالي في **معاملة DB ذرية واحدة** (حركة + لوت + قيد) داخل فترة مفتوحة؛ مستند مرحّل غير قابل للتعديل/الحذف.
+2. **خزائن** — إنشاء/تعديل (اسم/تفعيل — **العملة لا تتغير**)، رصيد افتتاحي، تحويل، قبض/صرف، رصيد مشتق `SUM(In) − SUM(Out)` بتاريخ اختياري، كاش مخزَّن للمقارنة فقط.
+3. **لوتات + MWA (OD-4)** — `CurrencyLots` سجل واردات (المصدر/التاريخ/السعر)؛ **MWA موحّد لكل خزينة** = `Σ(BookCost) ÷ Σ(Units)` على لوتات المصدر غير المُعكس؛ المنصرف بقيمة MWA الدفترية؛ **الضرب في C# بـ decimal فقط (07 §10)**؛ المثال الإلزامي 20M KRW مغطّى بنظيره (100@4.50 + 50@4.60 → منصرف 60 = 272.0000).
+4. **فترات (OD-2/OD-3)** — إنشاء تلقائي `yyyy-MM`، الترحيل يرفض في فترة مغلقة (BR-P1)، لا إقفال مزدوج (BR-P2).
+5. **قيود مولَّدة (07 §9.1)** — `JournalBuilder` متوازن لكل ترحيل + ترقيم قيود بسلسلة مستقلة + أبعاد (CashboxId/SupplierId/CustomerId/CarId) على حساب **1000 نقد موحد** (لا حساب لكل خزينة).
+6. **منع التكرار** — `IdempotencyKeys` (RequestHash + ResponseSnapshot): إعادة الإرسال = نفس النتيجة بلا أثر جديد؛ تغيّر الطلب بنفس المفتاح = 409.
+7. **Views** — `v_CashboxBalances` + `v_FxExposure` مولَّدتان في `InitialCreate` (مجاميع/نِسَب فقط — القيمة تُحسب في C#).
+
+## البنية (توحيد الوحدات — docs/04 §2)
+- **`Motorix.Modules.Finance`** = 31 جدولاً (النواة المالية كلها): مستندات، خزائن/لوتات، قيود، فترات، موردون/مصروفات/تكاليف/بيع/قروض/تعويض/مرفقات/مفاتيح/عدّادات.
+- **وحدة Treasury حُلّت** (docs/04 §2 لا تضع لها مساحة) و`Dealer` = 6 جداول فقط.
+- `PermissionCatalog` (30) + فلتر `RequirePermission` انتقلا إلى **BuildingBlocks** (الوحدات لا تشير لبعضها — نفس نمط `ICurrencyValidator`).
+- `ITenantProfile` جديد (العملة الوظيفية لكل مستأجر من `Tenants.FunctionalCurrencyCode`) — التقييم لا يُعمَّم بعملة واحدة.
+- `IAppDbContext.ExecuteInTransactionAsync` + حارس EF في `MotorixDbContext.Guards.cs`.
+
+## حماية السجلات (BR-R1 / SC-36)
+| الكيان | القاعدة |
+|--------|---------|
+| `CashboxEntries` / `JournalEntries` / `JournalLines` / `CurrencyLots` | غير قابل للتعديل أو الحذف **إطلاقاً** (الاستثناء الوحيد: إتمام `CounterEntryId` لاقتران الحركتين في نفس المعاملة) |
+| `FinancialDocuments` مرحّل | لا يُعدَّل إلا أعمدة التصحيح (`Status`, `ReversalOfId`, `ReplacedById`, `CorrectionReason`, `AccountingPeriodId`, `PostedAt/By`, `UpdatedAt`) |
+| `FinancialDocuments` مسودة | تعديل/حذف كامل |
+
+## دورة التصحيح (07 §6 — «العكس لا يحذف التاريخ»)
+- **العكس:** حركات معاكسة مرئية مرتبطة (`CounterEntryId`) + قيود معكوسة `Dr↔Cr` (`IsReversal`, `ReversalOfEntryId`)؛ الأصل يبقى ظاهراً بحالة `Reversed`؛ **لا عكس مرتين** (409).
+- **البديل:** صفر الأصل (عكس) **+ إعادة تطبيق كاملة** (حركات + قيود + لوتات) على مستند جديد مرتبط بـ `ReplacedById`.
+- **MWA والعكس:** لوتات المستند المُعكس تُستبعد من MWA **دون حذفها** (اللوت الظاهر مع `SourceReversed`) — معطّلات بالكاش المحسوب مشتقاً دائماً.
+
+## نقاط النهاية (docs/10 §2.1/§2.7)
+| المسار | الصلاحية |
+|--------|----------|
+| `GET/POST/PATCH /api/v1/treasury/cashboxes[...]` | TreasuryView / TreasuryManage |
+| `POST .../opening-balance`, `POST .../entries`, `POST /transfers` (**+ Idempotency-Key إلزامي**) | TreasuryManage |
+| `GET .../balance`, `.../entries`, `.../lots`, `POST .../rebuild-cache` | TreasuryView / TreasuryManage |
+| `GET /api/v1/finance/documents/{id}[+effects]` | AccountingView |
+| `POST .../{id}/post|reverse|replace` (السبب إجباري) | TreasuryManage |
+| `GET /api/v1/finance/periods`, `POST .../{key}/close` | AccountingView / TreasuryManage |
+
+## DoD — الدليل (docs/08 §4 + بوابة المرحلة)
+| المعيار | الدليل |
+|---------|--------|
+| SC-01 خزائن متعددة LYD/USD/KRW + العملة لا تتغير | `TreasuryCoreTests.Sc01_...` |
+| SC-02 خزانتان بنفس العملة (KRW×2) | `TreasuryCoreTests.Sc02_...` |
+| SC-03 رصيد افتتاحي = مستند + حركة + لوت + قيد Dr نقد/Cr ملكية | `TreasuryCoreTests.Sc03_...` (+ رفض سعر ≠ 1 للصندوق الوظيفي) |
+| SC-04 قبض/صرف/تحويل مترابط + لا ربح/خسارة في التحويل | `TreasuryCoreTests.Sc04_...` |
+| SC-26 الرصيد المشتق = الكاش = مجموع الحركات | `TreasuryCoreTests.Sc26_...` |
+| SC-22/37 منع التكرار (إعادة إرسال + تعارض المفتاح) | `DocumentCorrectionTests.Sc37_...` |
+| SC-29 تحويل بين عملتين **يرفض** بلا آثار | `TreasuryCoreTests.Sc29_...` |
+| SC-36 لا تعديل/حذف للمرحّل (وكلمة السر: مسودة قابلة للحذف) | `DocumentCorrectionTests.Sc36_...` |
+| SC-48 لا ترحيل في فترة مغلقة + لا إقفال مزدوج (409) | `PeriodClosingTests.Sc48_...` |
+| العكس لا يحذف التاريخ (صفر صافٍ مرئي + MWA يستبعد المُعكس) | `DocumentCorrectionTests.Reverse_...` + `TreasuryCoreTests.Od4_...` |
+| MWA الإلزامي (100@4.50 + 50@4.60 → 272.0000) | `TreasuryCoreTests.Od4_MwaOutflow_AndReversalExcludesLots` |
+| البديل يعيد التطبيق (رصيد + لوت + MWA) | `DocumentCorrectionTests.Replace_...` |
+
+## ⚖️ قرارات مفتوحة (Open Decisions) — غير معتمدة بعد
+1. **صلاحية إغلاق الفترة.** عقد docs/10 يذكر كود `PeriodClose` لكنه **ليس ضمن المصفوفة المعتمدة (30)**. المقارنات: (أ) إضافة الكود = توسيع مصفوفة اعتُمدت صراحةً «كما هي» (مخاطرة: فتح باب التوسيع)، (ب) إسناد الإغلاق لـ `TreasuryManage` (مبسّط لكنه يوسّع صلاحية موجودة)، (ج) `AccountingView` (للقراءة فقط — غير مناسب). **التوصية المطبَّقة مؤقتاً: (ب)** مع تثبيت القرار في المصفوفة أو بإضافة الكود في اعتماد قادم. **الأثر:** من يملك TreasuryManage يمكنه إغلاق الفترات.
+2. **منع السحب بالرصيد غير الكافي (Overdraft).** لا توجد قاعدة صريحة في التوثيق؛ النظام يرفض التحويل/الصرف برصيد غير كافٍ (400) كقاعدة حذِرة. المقارنات: (أ) السماح بالسالب (مرونة لكن يخفي أخطاء الإدخال)، (ب) الرفض (ضبط نقدي — المطبَّق). **التوصية: (ب)** وتثبيتها ضمن قواعد 07 §2. **الأثر:** إدخال منصرف قبل إثبات الوارد يُرفض.
+
+## الملفات الجديدة/المعدَّلة (في مكانها)
+- **BuildingBlocks:** `Constants/{CashboxType,CashboxEntryDirection}`, `Auth/PermissionCatalog` (منقلة), `Api/EndpointPermissionExtensions` (منقلة), `Abstractions/{ITenantProfile, IAppDbContext+معاملات, IDocumentNumbering+سلسلة خام}`.
+- **Finance:** `Periods/`, `Journals/` (JournalBuilder + AccountCodes + JournalLineSpec), `Documents/` (DocumentEngine + DocNumbers + IdempotencyService), `Cashboxes/` (CashboxService + MwaCalculator), `Dtos/` (13 DTO — نوع لكل ملف), `Endpoints/` (Treasury + FinanceDocuments + Periods), `ModuleExtensions` (+ MapFinanceEndpoints).
+- **Infrastructure:** `MotorixDbContext.Guards.cs` (حارس EF + معاملات), `TenantProfile`, ترقيم خام في `DocumentNumberingService`.
+- **التوليد:** `gen_ef_model.py` — مصفوفة الوحدات (Identity 5 / Dealer 6 / Finance 31 / Marketplace 7 / Platform 6) + views في `InitialCreate` + FrameworkReference لـ BuildingBlocks.
+- **الاختبارات:** `TreasuryCoreTests`, `DocumentCorrectionTests`, `PeriodClosingTests` + مساعدات (`FinanceTestServices`, `FakeTenantProfile`, `FakeCurrencyValidator`).
