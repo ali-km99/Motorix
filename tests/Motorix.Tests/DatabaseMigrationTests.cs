@@ -70,7 +70,7 @@ public class DatabaseMigrationTests
         };
         db.Set<Tenants>().Add(tenant);
         await db.SaveChangesAsync();
-        await TenantProvisioner.ProvisionAsync(db, tenant.Id);
+        await new TenantProvisionerService(db).ProvisionAsync(tenant.Id);
         Assert.Equal(11, await db.Set<ChartOfAccounts>().CountAsync(c => c.TenantId == tenant.Id));
 
         await db.Database.EnsureDeletedAsync();

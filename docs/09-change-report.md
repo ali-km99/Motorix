@@ -260,3 +260,62 @@
 **السبب:** (1) انتهاء دعم .NET 8 LTS في نوفمبر 2026 — تشغيل نظام مالي على runtime خارج الدعم مخاطرة أمنية/امتثال؛ (2) أجهزة التطوير لا تملك SDK 8 إطلاقاً؛ (3) .NET 10 هو الإصدار LTS الحالي. الكود لم يتغيّر — التحويلات (TFM) والحزم فقط، والـ CI يؤكد البناء والاختبارات والترحيل كما كانت.
 
 **تحديث لاحق (تنظيف التحذيرات):** تثبيت `System.Security.Cryptography.Pkcs` على **10.0.13** (GlobalPackageReference) لمعالجة GHSA-846f-f764-76mx (CVE-2026-84008) و GHSA-2fmv-rv2c-59x7 اللتين تصلان عبر `Microsoft.Data.SqlClient`؛ إزالة DI.Abstractions من المشاريع غير المحتاجة (Web/BuildingBlocks) لعلاج NU1510؛ تفكيك ملفات الاستثناءات (نوع واحد لكل ملف) لعلاج SA1402؛ إطفاء SA0001. النتيجة: بناء **صفر تحذيرات**.
+
+---
+
+# 📌 ملحق 6 — تنفيذ المرحلة 1 (الهوية والعزل) — 14 ديسمبر 2026
+
+## نطاق المرحلة المنفَّذ
+- **تسجيل معرض جديد** (`POST /api/v1/auth/register`): Tenant + Owner + توكنات + `FunctionalCurrencyCode` إلزامي (يتحقق من وجود العملة في Currencies)، ثم تجهيز المستأجر (دليل الحسابات 11 + الفترة الجارية + تصنيفات المصروفات 8).
+- **مصادقة JWT:** Access **60 دقيقة** + Refresh **7 أيام** بتدوير (يُخزَّن مجزوءاً SHA-256 في `Users.RefreshToken` — كل استخدام يبطل الرمز القديم) + logout + change-password + `/auth/me`.
+- **OTP:** 6 أرقام / صلاحية 10 دقائق / محاولة تحقق واحدة / قفل بعد 5 محاولات فاشلة — عبر `IMessageSender` (مرسال التطوير Console/Log؛ مزود Email/SMS الفعلي في مرحلة النشر).
+- **كلمات المرور:** BCrypt (work factor 11).
+- **تحديد المعدل (B7):** عام **300 طلب/دقيقة** لكل IP + مصادقة **10 طلبات/5 دقائق** لكل IP — الرد 429 بغلاف ApiResponse + ترويسة Retry-After.
+- **إدارة المستخدمين + مصفوفة الصلاحيات:** CRUD كامل مع تخصيص صلاحيات من الكتالوج، حذف ناعم، حماية المالك والذات.
+- **عزل صارم (01 §3.1):** `TenantId` من ادعاءات JWT **فقط** — لا يُقبل من حمولة العميل أبداً؛ Global Query Filters على 39 جدولاً (`_tenantId == null || x.TenantId == _tenantId`، وجدول Tenants `x.Id == _tenantId`).
+
+## المصفوفة المعتمدة (30 — اعتُمدت كما هي في 14 ديسمبر 2026)
+**23 أساسية:** CarsView/Create/Edit/Delete · CustomersView/Create/Edit/Delete · SalesView/Create (لا Edit/Delete — GAP-06) · MaintenanceView/Create/Edit/Delete · ExpensesView/Create/Edit/Delete · UsersView/Manage · SettingsEdit · ReportsView · SharingManage
+**7 مالية:** TreasuryView · TreasuryManage · ExchangeCreate · PurchasesManage · CostsManage · AccountingView · CogsAdjust (خاص — OD-3)
+**التجاوز:** Owner و PlatformAdmin يتجاوزان كل الصلاحيات تلقائياً (فحص `role` في ClaimsCurrentUser)؛ باقي الأدوار عبر صفوف UserPermissions.
+
+## نقاط النهاية (v1)
+| المسار | الوصف | الحماية |
+|--------|-------|---------|
+| POST `/api/v1/auth/register` | تسجيل معرض + مالك | عام + rate "auth" |
+| POST `/api/v1/auth/login` | دخول (TenantSlug+Username+Password) | عام + rate "auth" |
+| POST `/api/v1/auth/refresh` | تدوير التوكن | مصادقة + rate "auth" |
+| POST `/api/v1/auth/logout` | إبطال الجلسة | مصادقة |
+| POST `/api/v1/auth/change-password` | تغيير كلمة المرور | مصادقة |
+| GET `/api/v1/auth/me` | الهوية + الصلاحيات | مصادقة |
+| POST `/api/v1/auth/otp/request` · `/otp/verify` | تحقق بريد/هاتف | مصادقة + rate "auth" |
+| GET/POST/PUT/DELETE `/api/v1/users` · GET `/users/permissions` | إدارة المستخدمين | UsersView/UsersManage |
+
+الاستجابات كلها في غلاف ApiResponse الموحّد؛ الاستثناءات عبر ErrorMapper.
+
+## قرارات التصميم (أغلقت قرارات «مفتوحة» سابقة)
+1. **كلمات المرور:** BCrypt 11 (الخيار المعتمد سابقاً) ✅.
+2. **تدوير Refresh:** الرمز مجزوء SHA-256 في `Users.RefreshToken` + `RefreshTokenExpiry` (عمود موجود في المخطط — لا تعديل DDL) — تدوير كامل عند كل refresh وإبطال عند تغيير كلمة المرور/الخروج ✅.
+3. **OTP:** التحقق من وجود البريد/الهاتف عبر OTP فقط (01 §4) ✅.
+4. **تحديد المعدل:** مدمج في ASP.NET RateLimiter (بلا Redis في v1) — القيود أعلاه ✅.
+5. **تسجيل الدخول بسطر المستأجر** (`TenantSlug`) — لا استنتاج من اسم المستخدم (قيد UNIQUE (TenantId,Username)) ✅.
+6. **لا TenantId في أي DTO طلب** — اختبار انعكاسي (`NoClientTenantIdTests`) يفرضه آلياً ✅.
+
+## DoD — الدليل
+| المعيار | الدليل |
+|---------|--------|
+| تسجيل معرض → Tenant+Owner+توكنات+العملة | `AuthServiceTests.Register_CreatesTenantOwnerAndProvisioning` |
+| دخول/تجديد/تدوير/خروج/تغيير كلمة مرور | `AuthServiceTests` (7 اختبارات) |
+| OTP (6/10د/محاولة واحدة/قفل 5) | `OtpServiceTests` (5 اختبارات) |
+| BCrypt + JWT (60د + ادعاءات خام + SHA-256) | `PasswordHasherTests`, `TokenServiceTests`, `ClaimsContextTests` |
+| إدارة المستخدمين + مصفوفة الصلاحيات (30) | `UserServiceTests`, `PermissionsCatalogTests` (تثبيت 30 + مطابقة التزيين) |
+| **اختبارات العزل** (متجر InMemory مشترك + فلاتر) | `IsolationTests` (رؤية فلترية + منع كتابة عابرة + سياق مفتوح للتزيين) |
+| **لا TenantId من العميل** | `NoClientTenantIdTests` (انعكاسي على كل DTO طلب) |
+
+## الملفات الجديدة/المعدَّلة (في مكانها)
+- **BuildingBlocks:** `IAppDbContext`, `ITenantProvisioner`, `Auth/ClaimsTenantContext`, `Auth/ClaimsCurrentUser`, `ICurrentUser.RequireUserId`.
+- **وحدة Identity:** `PermissionCatalog` (30), `Auth/*` (JwtOptions, BCryptPasswordHasher, TokenService+TokenIssueResult, OtpService, ConsoleMessageSender, AuthService), `Users/UserService`, `Dtos/*` (11 DTO — نوع لكل ملف), `Endpoints/IdentityEndpoints` + `EndpointPermissionExtensions`, `ModuleExtensions`.
+- **Infrastructure:** `TenantProvisionerService` (ITenantProvisioner), التزيين يقرأ `PermissionCatalog.All`, تسجيل IAppDbContext/ITenantProvisioner.
+- **Web:** Program (JWT + RateLimiter + سياقات)، appsettings (قسم Jwt).
+- **الاختبارات:** 8 ملفات جديدة + تحديث `TestDb` (متجر مشترك) + `TenantProvisionTests`/`DatabaseMigrationTests`/`GlobalSeedTests`.
+- **التوليد:** `tools/gen_ef_model.py` يولد `MotorixDbContext.Filters.cs` (39 HasQueryFilter) + `IAppDbContext` + FrameworkReference للوحدات.

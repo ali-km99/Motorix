@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Motorix.Modules.Dealer.Entities;
+using Motorix.Modules.Identity;
 using Motorix.Modules.Identity.Entities;
 using Motorix.Modules.Platform.Entities;
 using Motorix.Modules.Treasury.Entities;
@@ -33,7 +34,7 @@ public static class DatabaseSeeder
 
         if (!await db.Set<Permissions>().AnyAsync(ct))
         {
-            db.Set<Permissions>().AddRange(GlobalSeedData.Permissions.Select(p => new Permissions
+            db.Set<Permissions>().AddRange(PermissionCatalog.All.Select(p => new Permissions
             {
                 Code = p.Code,
                 Name = p.Name,
