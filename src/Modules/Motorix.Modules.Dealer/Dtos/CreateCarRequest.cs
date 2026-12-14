@@ -1,0 +1,27 @@
+namespace Motorix.Modules.Dealer.Dtos;
+
+/// <summary>إنشاء إعلان (يبدأ مسودة دائماً — لا ListingStatus من العميل).</summary>
+public sealed record CreateCarRequest(
+    string Brand,
+    string Model,
+    int Year,
+    long StatusId,
+    string? ExteriorColor,
+    string? InteriorColor,
+    decimal? SellingPrice,
+    string? ListingCurrencyCode,
+    string? VinNumber,
+    int? NumberOfSeats,
+    string? Transmission,
+    string? FuelType,
+    string? Specs,
+    decimal? EngineSize,
+    string? BodyType,
+    string? BodyCondition,
+    decimal? Mileage,
+    string? MileageUnit,
+    string? Condition,
+    bool HasLicense,
+    bool HasInsurance,
+    bool HasCustomsClearance,
+    string? PaymentMethod);
