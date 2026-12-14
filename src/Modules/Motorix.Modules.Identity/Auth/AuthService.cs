@@ -4,7 +4,6 @@ using Motorix.BuildingBlocks.Api;
 using Motorix.BuildingBlocks.Exceptions;
 using Motorix.Modules.Identity.Dtos;
 using Motorix.Modules.Identity.Entities;
-using Motorix.Modules.Treasury.Entities;
 
 namespace Motorix.Modules.Identity.Auth;
 
@@ -23,6 +22,7 @@ public sealed class AuthService : IAuthService
     private readonly IPasswordHasher _passwordHasher;
     private readonly ITokenService _tokenService;
     private readonly ITenantProvisioner _tenantProvisioner;
+    private readonly ICurrencyValidator _currencyValidator;
 
     public AuthService(
         IAppDbContext db,
@@ -30,7 +30,8 @@ public sealed class AuthService : IAuthService
         ICurrentUser currentUser,
         IPasswordHasher passwordHasher,
         ITokenService tokenService,
-        ITenantProvisioner tenantProvisioner)
+        ITenantProvisioner tenantProvisioner,
+        ICurrencyValidator currencyValidator)
     {
         _db = db;
         _clock = clock;
@@ -38,6 +39,7 @@ public sealed class AuthService : IAuthService
         _passwordHasher = passwordHasher;
         _tokenService = tokenService;
         _tenantProvisioner = tenantProvisioner;
+        _currencyValidator = currencyValidator;
     }
 
     public async Task<TokenResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default)
@@ -60,7 +62,7 @@ public sealed class AuthService : IAuthService
         }
 
         var currencyCode = request.FunctionalCurrencyCode.ToUpperInvariant();
-        if (!_db.Set<Currencies>().Any(c => c.Code == currencyCode))
+        if (!_currencyValidator.IsSupported(currencyCode))
         {
             throw new AppValidationException("unknown functional currency");
         }

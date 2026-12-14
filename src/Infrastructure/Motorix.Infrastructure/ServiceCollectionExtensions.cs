@@ -4,6 +4,7 @@ using Motorix.BuildingBlocks.Abstractions;
 using Motorix.Infrastructure.Numbering;
 using Motorix.Infrastructure.Persistence;
 using Motorix.Infrastructure.Persistence.Seed;
+using Motorix.Infrastructure.Reference;
 using Motorix.Infrastructure.Time;
 
 namespace Motorix.Infrastructure;
@@ -16,6 +17,7 @@ public static class ServiceCollectionExtensions
         services.AddDbContext<MotorixDbContext>(options => options.UseSqlServer(connectionString));
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<MotorixDbContext>());
         services.AddScoped<ITenantProvisioner, TenantProvisionerService>();
+        services.AddScoped<ICurrencyValidator, CurrencyValidator>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddScoped<IDocumentNumbering, DocumentNumberingService>();
         return services;

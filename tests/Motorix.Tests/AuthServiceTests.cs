@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Motorix.BuildingBlocks.Exceptions;
 using Motorix.Infrastructure.Persistence.Seed;
+using Motorix.Infrastructure.Reference;
 using Motorix.Modules.Dealer.Entities;
 using Motorix.Infrastructure.Time;
 using Motorix.Modules.Identity.Auth;
@@ -19,7 +20,8 @@ public class AuthServiceTests
             new FakeCurrentUser(currentUserId),
             new BCryptPasswordHasher(),
             new TokenService(new JwtOptions { SecretKey = "unit-test-secret-key-with-at-least-32-characters" }, new SystemClock()),
-            new TenantProvisionerService(db));
+            new TenantProvisionerService(db),
+            new CurrencyValidator(db));
 
     private static async Task<(AuthService Service, Motorix.Infrastructure.Persistence.MotorixDbContext Db)> CreateAsync()
     {
