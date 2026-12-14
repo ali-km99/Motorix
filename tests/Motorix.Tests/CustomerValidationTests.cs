@@ -32,7 +32,7 @@ public class CustomerValidationTests
         await fx.Customers.CreateAsync(new CreateCustomerRequest("Salem", "0927654321", null));
         var page = await fx.Customers.ListAsync(1, 1, null);
 
-        Assert.Equal(1, page.Items.Count);
+        Assert.Single(page.Items);
         Assert.Equal(2, page.TotalCount);
         Assert.Equal(2, page.TotalPages);
     }

@@ -6,7 +6,7 @@ namespace Motorix.Tests;
 /// <summary>VIN (تعريف B1 التفصيلي مفقود مع قواعد العمل — الفرضية الموثقة: 17 حرفاً ISO 3779 + فريد لكل معرض).</summary>
 public class VinValidationTests
 {
-    private static CreateCarRequest WithVin(string vin) =>
+    private static CreateCarRequest WithVin(string? vin) =>
         new("Toyota", "Corolla", 2022, 1, "white", null, null, "LYD", vin, null, null, null, null, null, null, null, null, null, null, true, true, true, null);
 
     [Fact]
