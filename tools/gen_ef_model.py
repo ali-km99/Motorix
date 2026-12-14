@@ -705,7 +705,9 @@ def proj_refs(items):
 def emit_csprojs():
     p = lambda n: f'<ProjectReference Include="..\\..\\..\\{n}" />'
     write("src/BuildingBlocks/Motorix.BuildingBlocks/Motorix.BuildingBlocks.csproj",
-          CSPROJ.format(sdk="Microsoft.NET.Sdk", ns="Motorix.BuildingBlocks", refs=""))
+          CSPROJ.format(sdk="Microsoft.NET.Sdk", ns="Motorix.BuildingBlocks", refs=proj_refs([
+              '<FrameworkReference Include="Microsoft.AspNetCore.App" />',
+          ])))
     mod_ref = proj_refs(['<ProjectReference Include="..\\..\\BuildingBlocks\\Motorix.BuildingBlocks\\Motorix.BuildingBlocks.csproj" />']) + proj_refs([
         '<FrameworkReference Include="Microsoft.AspNetCore.App" />',
     ])
