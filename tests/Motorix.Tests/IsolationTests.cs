@@ -17,28 +17,54 @@ public class IsolationTests
         await using var seed = TestDb.CreateShared(store);
         var tenantA = new Tenants
         {
-            Name = "A", Slug = "tenant-a", FunctionalCurrencyCode = "LYD", IsActive = true,
-            Status = 1, VerificationStatus = 0, AverageRating = 0, ReviewCount = 0,
-            CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
+            Name = "A",
+            Slug = "tenant-a",
+            FunctionalCurrencyCode = "LYD",
+            IsActive = true,
+            Status = 1,
+            VerificationStatus = 0,
+            AverageRating = 0,
+            ReviewCount = 0,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
         };
         var tenantB = new Tenants
         {
-            Name = "B", Slug = "tenant-b", FunctionalCurrencyCode = "KRW", IsActive = true,
-            Status = 1, VerificationStatus = 0, AverageRating = 0, ReviewCount = 0,
-            CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
+            Name = "B",
+            Slug = "tenant-b",
+            FunctionalCurrencyCode = "KRW",
+            IsActive = true,
+            Status = 1,
+            VerificationStatus = 0,
+            AverageRating = 0,
+            ReviewCount = 0,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
         };
         seed.Set<Tenants>().AddRange(tenantA, tenantB);
         await seed.SaveChangesAsync();
 
         var userA = new Users
         {
-            TenantId = tenantA.Id, Username = "user-a", Email = "a@e.com", PasswordHash = "x",
-            Role = "Owner", IsActive = true, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
+            TenantId = tenantA.Id,
+            Username = "user-a",
+            Email = "a@e.com",
+            PasswordHash = "x",
+            Role = "Owner",
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
         };
         var userB = new Users
         {
-            TenantId = tenantB.Id, Username = "user-b", Email = "b@e.com", PasswordHash = "x",
-            Role = "Owner", IsActive = true, CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow,
+            TenantId = tenantB.Id,
+            Username = "user-b",
+            Email = "b@e.com",
+            PasswordHash = "x",
+            Role = "Owner",
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow,
         };
         seed.Set<Users>().AddRange(userA, userB);
         seed.Set<Currencies>().AddRange(
@@ -78,8 +104,13 @@ public class IsolationTests
         // محاولة حقن TenantId أجنبي في كيان جديد تُحبط بفلتر الاستعلام عند القراءة اللاحقة
         dbA.Set<ChartOfAccounts>().Add(new ChartOfAccounts
         {
-            TenantId = 999, Code = "9999", Name = "قرصنة", AccountType = 0, NormalSide = 0,
-            IsSystem = false, IsActive = true,
+            TenantId = 999,
+            Code = "9999",
+            Name = "قرصنة",
+            AccountType = 0,
+            NormalSide = 0,
+            IsSystem = false,
+            IsActive = true,
         });
         await dbA.SaveChangesAsync();
         Assert.Empty(await dbA.Set<ChartOfAccounts>().ToListAsync());
