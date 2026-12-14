@@ -569,3 +569,53 @@
 | `FeaturePermissionsTests.StaffWithCarsEdit_Cannot_ManageFeatureList` | موظف بـ `CarsEdit` على إدارة القائمة (إنشاء/تعديل/حذف) → **403** |
 | `FeaturePermissionsTests.StaffWithCarsEdit_AssignsAndUnassigns` | نفس الموظف على الإسناد/الإزالة → نجاح |
 | `FeaturePermissionsTests.Owner_AssignsAndUnassigns` | المالك على الإسناد → نجاح (تجاوز) |
+
+---
+
+# ملحق 10 — المرحلة 4: الصرافة ⭐ (10 ديسمبر 2026)
+
+## نطاق المرحلة المنفَّذ
+
+- `Exchanges/IExchangeDealService.cs` + `Exchanges/ExchangeDealService.cs`: إنشاء صرافة (خزينة مدفوعة ≠ خزينة مستلمة، عملتان مختلفتان إلزامياً)، عرض، عكس، وإضافة تخصيصات.
+- `Dtos/`: `CommissionSpec`, `ExchangeAllocationSpec`, `CreateExchangeDealRequest`, `ExchangeAllocationDto`, `AddAllocationRequest`, `ExchangeDealDto`.
+- `Endpoints/ExchangeEndpoints.cs` (docs/10 §2.2): `POST/GET /api/v1/finance/exchange-deals`, `POST .../{id}/allocations`, `POST .../{id}/reverse` — `ExchangeCreate` + `AccountingView` للقراءة، و`Idempotency-Key` إجباري على POST الإنشاء.
+
+## قواعد منع الازدواج (07 §3 — منفَّذة حرفياً)
+
+1. **اللوت يحمل قيمة المدفوع فقط** — العمولة لا تدخل اللوت مهما كان نوعها (SC-07/31).
+2. **العمولة**: مصروف `ExchangeCommissions` (6100) افتراضياً؛ أو مكوّن `CapitalizedCommission` (3) استثناءً بشروط OD-1: تبرير + تخصيص سيارة، بتوزيع أكبر-باقي 4dp (دلتا صفرية) — **مرة واحدة فقط** (اختبار منع الازدواج).
+3. **طرق الدفع الثلاث**: 0 ضمن المدفوع (اللوت = المدفوع − المحسومة)، 1 منفصلة (خروج إضافي مستقل + اللوت = كامل المدفوع)، 2 محسومة من المستلم (العمولة بعملة الخزينة المستلمة إلزامياً، اللوت بالوحدات الصافية).
+4. **الصرف لا يُنشئ مكوّنات تكلفة إطلاقاً** — حتى مع ربطه بسيارة (تخصيص = تتبّع اقتصادي فقط) — الشرط الصريح مغطى باختبار.
+5. **فرق السعر الفعلي/المرجعي memo فقط** (SC-49) — لا قيد ولا مكوّن.
+6. **لا P&L للعملات** في قيود الصرف — قيدان نقديان متوازنان (Dr الخزينة المستلمة بقيمة اللوت / Cr الخزينة المدفوعة بقيمة MWA).
+7. **SC-32**: عكس صرافة بعد استهلاك لوتها مرفوض 409 («اللوت المستهلك غير قابل للإغلاق») — الاستهلاك يُنسب بأول-يخرج-أول على مستوى الخزينة؛ اللوت غير المستهلك يُعكس عكسياً كاملاً.
+
+## القرارات التصميمية الموثقة
+
+- **صرف بنفس العملة أو بنفس الخزينة → 400** (تحويل وليس صرافة) — مقصود ومغطى بالاختبارات.
+- العمولة المنفصلة تُضاف إلى فحص رصيد الخزينة المدفوعة (لا overdraft: المطلوب = المدفوع + المنفصلة).
+- تخصيصات الصرف تستوعب نوعين: سيارة (0) ومطلوبية (1) — إغلاق المطلوبية المحاسبي (الطرف الثاني من SC-30) في المرحلة 5.
+
+## الاختبارات المنفَّذة فعلياً (`ExchangeDealTests` — 14 اختباراً)
+
+| الاختبار | السيناريو |
+|---|---|
+| `Sc05_BasicSwap_EntriesLotAndJournal_Balanced_NoFxPnl_UniqueDocNumbers` | SC-05 + لا P&L عملات |
+| `Sc05_IdempotentCreate_SameKey_DoesNotDuplicateDeal` | SC-05/22 |
+| `Sc05_Reversal_RestoresBalances_AndReversesLot` | SC-05 |
+| `Sc06_SwapValuedAtMwaOfPaidCurrency_LotHistoryIntact` | SC-06 + OD-4 |
+| `Sc07_CommissionIncluded_Expense_LotExcludesCommission` | SC-07 (طريقة 0) |
+| `Sc07_CommissionSeparate_ExtraOutflow_LotKeepsFullPaidValue` | SC-07 (طريقة 1) |
+| `Sc07_CommissionDeductedFromReceived_NetUnitsInLot` | SC-07 (طريقة 2) |
+| `Sc08_MultipleDeals_DistinctLots_IndependentReversal` | SC-08 |
+| `Sc10_PartialAllocations_Tracked_SumCannotExceedReceived` | SC-10 |
+| `Sc31_Capitalize_CommissionEntersCostOnce_LotExcludesIt` | SC-31 + **منع الازدواج** |
+| `Sc31_LinkingExchangeToCar_Alone_CreatesNoCostComponent` | **الشرط الصريح** |
+| `Sc31_Capitalize_RequiresJustificationAndCarAllocation` | SC-31/OD-1 |
+| `Sc32_ReverseAfterLotConsumption_Prevented_UntouchedAllowed` | SC-32 |
+| `Sc49_ReferenceVsEffective_RateDifference_MemoOnly` | SC-49 |
+
+## تأكيد التوافق
+
+- `docs/07` §3/§3.3 و`docs/08` سيناريوهات #5–8/10/30–32/49 و`docs/10` §2.2 منفَّذة كما تُرجمت؛ لا انحراف يُذكر سوى القرار التصميمي (رفض نفس العملة) وهو موثق أعلاه.
+- CI أخضر **صفر تحذيرات وصفر ملاحظات** (run 49350921729).
