@@ -24,6 +24,13 @@ jobs:
         run: |
           dotnet format whitespace Motorix.sln
           git diff --output=format.diff
+          { echo '```diff'; cat format.diff; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          n=0
+          while IFS= read -r line; do
+            n=$((n+1))
+            [ "$n" -gt 120 ] && break
+            echo "::warning title=fmt::${line:0:250}"
+          done < format.diff
       - name: Upload format diff (temp)
         if: failure()
         uses: actions/upload-artifact@v4
