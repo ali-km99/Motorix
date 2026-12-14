@@ -127,6 +127,8 @@ public sealed class CashboxService : ICashboxService
         await _db.ExecuteInTransactionAsync(
             async ct =>
             {
+                // قفل الخزينة: تسلسل الحركات + الأمان ضد التزامن (قرار 2 — ملحق 9)
+                await using var boxLock = await _db.AcquireLockAsync("cashbox:" + box.Id, ct);
                 document = await CreatePostedDocumentAsync(box, DocType.OpeningBalance, request.Amount, request.Rate, request.Notes, ct);
 
                 // حركة واردة + لوت بالسعر التاريخي (SC-03 — OD-4)
@@ -176,11 +178,6 @@ public sealed class CashboxService : ICashboxService
             throw new AppValidationException("cross-currency transfer is not allowed — record an exchange deal instead (SC-29)");
         }
 
-        if (DerivedBalance(from.Id, null) < request.Amount)
-        {
-            throw new AppValidationException("insufficient balance in source cashbox");
-        }
-
         // قيمة التحويل بسعر MWA للمصدر (07 §2.2 — نقل بنفس BookRate)
         var rate = from.CurrencyCode == _tenantProfile.FunctionalCurrencyCode
             ? 1
@@ -194,6 +191,18 @@ public sealed class CashboxService : ICashboxService
         await _db.ExecuteInTransactionAsync(
             async ct =>
             {
+                // قفل الخزائنتين بالترتيب الصاعد — لا تسلسل متقاطع (قرار 2 — ملحق 9)
+                var firstId = Math.Min(from.Id, to.Id);
+                var secondId = Math.Max(from.Id, to.Id);
+                await using var firstLock = await _db.AcquireLockAsync("cashbox:" + firstId, ct);
+                await using var secondLock = await _db.AcquireLockAsync("cashbox:" + secondId, ct);
+
+                // التحقق الحاسم من الرصيد داخل القفل/المعاملة — لا overdraft (قرار 2 — ملحق 9)
+                if (DerivedBalance(from.Id, null) < request.Amount)
+                {
+                    throw new AppException(ErrorCodes.InsufficientBalance, HttpStatus.BadRequest, "insufficient balance in source cashbox (no overdraft)");
+                }
+
                 document = await CreatePostedDocumentAsync(from, DocType.Transfer, request.Amount, rate, request.Notes, ct);
 
                 // حركتان مترابطتان (SC-04) مع CounterEntryId متبادل
@@ -247,6 +256,8 @@ public sealed class CashboxService : ICashboxService
         await _db.ExecuteInTransactionAsync(
             async ct =>
             {
+                // قفل الخزينة: تسلسل الحركات + الأمان ضد التزامن (قرار 2 — ملحق 9)
+                await using var boxLock = await _db.AcquireLockAsync("cashbox:" + box.Id, ct);
                 if (direction == CashboxEntryDirection.In)
                 {
                     if (!request.Rate.HasValue)
@@ -280,9 +291,10 @@ public sealed class CashboxService : ICashboxService
                 }
                 else
                 {
+                    // التحقق الحاسم من الرصيد داخل القفل/المعاملة — لا overdraft (قرار 2 — ملحق 9)
                     if (DerivedBalance(box.Id, null) < request.Amount)
                     {
-                        throw new AppValidationException("insufficient balance in cashbox");
+                        throw new AppException(ErrorCodes.InsufficientBalance, HttpStatus.BadRequest, "insufficient balance in cashbox (no overdraft)");
                     }
 
                     // المنصرف بقيمة MWA الدفترية (07 §12) — MWA موحد للخزينة (OD-4)

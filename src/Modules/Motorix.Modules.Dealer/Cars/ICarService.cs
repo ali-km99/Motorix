@@ -26,6 +26,10 @@ public interface ICarService
 
     Task<FeatureDto> CreateFeatureAsync(CreateFeatureRequest request, CancellationToken cancellationToken = default);
 
+    Task<FeatureDto> UpdateFeatureAsync(long featureId, CreateFeatureRequest request, CancellationToken cancellationToken = default);
+
+    Task DeleteFeatureAsync(long featureId, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<FeatureDto>> ListFeaturesAsync(CancellationToken cancellationToken = default);
 
     Task AssignFeatureAsync(long carId, long featureId, CancellationToken cancellationToken = default);

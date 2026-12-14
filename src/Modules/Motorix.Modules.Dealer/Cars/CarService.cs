@@ -16,6 +16,9 @@ namespace Motorix.Modules.Dealer.Cars;
 /// </summary>
 public sealed class CarService : ICarService
 {
+    /// <summary>النمط المعتمد (قرار 3 — ملحق 9): 17 خانة A-Z0-9 مع استبعاد I/O/Q (ISO 3779).</summary>
+    private static readonly Regex VinPattern = new("^[A-HJ-NPR-Z0-9]{17}$", RegexOptions.Compiled);
+
     /// <summary>الانتقالات المسموحة لحالة الإعلان (4 مؤرشف = نهائية).</summary>
     private static readonly Dictionary<int, int[]> Transitions = new()
     {
@@ -349,6 +352,38 @@ public sealed class CarService : ICarService
         return new FeatureDto(feature.Id, feature.Name, feature.Category);
     }
 
+    public async Task<FeatureDto> UpdateFeatureAsync(long featureId, CreateFeatureRequest request, CancellationToken cancellationToken = default)
+    {
+        var feature = RequireFeature(featureId);
+        if (string.IsNullOrWhiteSpace(request.Name) || string.IsNullOrWhiteSpace(request.Category))
+        {
+            throw new AppValidationException("feature name and category are required");
+        }
+
+        if (_db.Set<Features>().Any(f => f.Name == request.Name && f.Id != feature.Id))
+        {
+            throw new ConflictException("feature already exists in this showroom");
+        }
+
+        feature.Name = request.Name;
+        feature.Category = request.Category;
+        await _db.SaveChangesAsync(cancellationToken);
+        return new FeatureDto(feature.Id, feature.Name, feature.Category);
+    }
+
+    public async Task DeleteFeatureAsync(long featureId, CancellationToken cancellationToken = default)
+    {
+        var feature = RequireFeature(featureId);
+        var assignments = _db.Set<CarFeatureAssignments>().Where(a => a.FeatureId == feature.Id).ToList();
+        foreach (var assignment in assignments)
+        {
+            _db.Remove(assignment);
+        }
+
+        _db.Remove(feature);
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<FeatureDto>> ListFeaturesAsync(CancellationToken cancellationToken = default)
     {
         await Task.CompletedTask;
@@ -437,10 +472,10 @@ public sealed class CarService : ICarService
         var normalizedVin = NormalizeVin(vin);
         if (normalizedVin is not null)
         {
-            // VIN قياسي 17 حرفاً (ISO 3779) — التعريف التفصيلي لـ B1 في قواعد العمل مفقود؛ هذه فرضية موثقة
-            if (normalizedVin.Length != 17)
+            // قرار VIN المعتمد (قرار 3 — ملحق 9): 17 خانة A-Z0-9 بلا I/O/Q؛ فريد داخل المعرض وغير حساس لحالة الأحرف
+            if (!VinPattern.IsMatch(normalizedVin))
             {
-                throw new AppValidationException("VIN must be 17 characters");
+                throw new AppValidationException("VIN must be 17 chars of A-Z0-9 excluding I/O/Q (approved VIN rules — ملحق 9)");
             }
 
             var clash = _db.Set<Entities.Cars>().Any(c => c.VinNumber == normalizedVin && (!carId.HasValue || c.Id != carId.Value));
@@ -515,6 +550,10 @@ public sealed class CarService : ICarService
             primary.IsPrimary = false;
         }
     }
+
+    private Features RequireFeature(long featureId) =>
+        _db.Set<Features>().FirstOrDefault(f => f.Id == featureId)
+            ?? throw new NotFoundException("feature not found");
 
     private Entities.Cars RequireCar(long carId) =>
         _db.Set<Entities.Cars>().FirstOrDefault(c => c.Id == carId && !c.IsDeleted)

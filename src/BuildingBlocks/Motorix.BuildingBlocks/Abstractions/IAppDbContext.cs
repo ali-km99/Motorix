@@ -19,4 +19,10 @@ public interface IAppDbContext
 
     /// <summary>ينفّذ العملية في معاملة DB ذرية واحدة (07 §6.1 — الترحيل أثر واحد).</summary>
     Task ExecuteInTransactionAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// قفل تسلسلي على مورد (مثل خزينة) — آمن ضد التزامن عبر المثيلات (قرار 2 — ملحق 9).
+    /// يُستدعى داخل المعاملة؛ الإفلات يحرّر القفل.
+    /// </summary>
+    Task<IAsyncDisposable> AcquireLockAsync(string resource, CancellationToken cancellationToken = default);
 }

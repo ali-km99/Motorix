@@ -63,9 +63,20 @@ public static class DealerEndpoints
             Results.Ok(ApiResponse<IReadOnlyList<FeatureDto>>.Ok(await service.ListFeaturesAsync(ct), ctx.TraceIdentifier)))
             .RequirePermission(PermissionCatalog.CarsView);
 
+        // إدارة القائمة المرجعية للميزات = المالك فقط (قرار 4 — ملحق 9) — الإسناد/الإزالة بـ CarsEdit
         cars.MapPost("/features", async (CreateFeatureRequest request, ICarService service, HttpContext ctx, CancellationToken ct) =>
             Results.Ok(ApiResponse<FeatureDto>.Ok(await service.CreateFeatureAsync(request, ct), ctx.TraceIdentifier)))
-            .RequirePermission(PermissionCatalog.CarsEdit);
+            .RequireRole("Owner", "PlatformAdmin");
+
+        cars.MapPut("/features/{featureId:long}", async (long featureId, CreateFeatureRequest request, ICarService service, HttpContext ctx, CancellationToken ct) =>
+            Results.Ok(ApiResponse<FeatureDto>.Ok(await service.UpdateFeatureAsync(featureId, request, ct), ctx.TraceIdentifier)))
+            .RequireRole("Owner", "PlatformAdmin");
+
+        cars.MapDelete("/features/{featureId:long}", async (long featureId, ICarService service, HttpContext ctx, CancellationToken ct) =>
+        {
+            await service.DeleteFeatureAsync(featureId, ct);
+            return Results.Ok(ApiResponse<object>.Ok(new { deleted = true }, ctx.TraceIdentifier));
+        }).RequireRole("Owner", "PlatformAdmin");
 
         cars.MapPost("{id:long}/features/{featureId:long}", async (long id, long featureId, ICarService service, HttpContext ctx, CancellationToken ct) =>
         {

@@ -10,7 +10,7 @@ namespace Motorix.Modules.Finance.Endpoints;
 
 /// <summary>
 /// الفترات المحاسبية (docs/10 §2.7): عرض + إغلاق.
-/// إغلاق الفترة يتطلب TreasuryManage (Open Decision: كود PeriodClose في العقد خارج المصفوفة المعتمدة).
+/// الإغلاق يتطلب `PeriodClose` حصراً (قرار 1 — ملحق 9) — لا `TreasuryManage` بديلاً عنها.
 /// </summary>
 public static class PeriodEndpoints
 {
@@ -28,7 +28,7 @@ public static class PeriodEndpoints
         {
             var period = await service.CloseAsync(key, ct);
             return Results.Ok(ApiResponse<PeriodDto>.Ok(PeriodDto.From(period), ctx.TraceIdentifier));
-        }).RequirePermission(PermissionCatalog.TreasuryManage);
+        }).RequirePermission(PermissionCatalog.PeriodClose);
 
         return app;
     }
