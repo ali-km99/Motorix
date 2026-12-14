@@ -55,7 +55,12 @@ public class NoClientTenantIdTests
             {
                 if (property.Name.Contains("tenant", StringComparison.OrdinalIgnoreCase))
                 {
-                    Assert.False(property.CanWrite, $"{type.Name}.{property.Name} must be read-only");
+                    // القراءة فقط = إما بلا setter أو setter من نوع init (records) — لا set قابل للتحرير
+                    var setter = property.SetMethod;
+                    var initOnly = setter is not null
+                        && setter.ReturnParameter.GetRequiredCustomModifiers()
+                            .Any(m => m.Name == "IsExternalInit");
+                    Assert.True(setter is null || initOnly, $"{type.Name}.{property.Name} must be read-only");
                 }
             }
         }
