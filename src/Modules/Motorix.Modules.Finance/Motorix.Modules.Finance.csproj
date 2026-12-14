@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- TargetFramework/Nullable/ImplicitUsings تأتي من Directory.Build.props (مصدر واحد) -->
+    <RootNamespace>Motorix.Modules.Finance</RootNamespace>
+    <AssemblyName>Motorix.Modules.Finance</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\BuildingBlocks\Motorix.BuildingBlocks\Motorix.BuildingBlocks.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+</Project>

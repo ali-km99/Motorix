@@ -5,6 +5,7 @@ using Motorix.BuildingBlocks.Api;
 using Motorix.Modules.Identity.Auth;
 using Motorix.Modules.Identity.Dtos;
 using Motorix.Modules.Identity.Management;
+using Motorix.BuildingBlocks.Auth;
 
 namespace Motorix.Modules.Identity.Endpoints;
 

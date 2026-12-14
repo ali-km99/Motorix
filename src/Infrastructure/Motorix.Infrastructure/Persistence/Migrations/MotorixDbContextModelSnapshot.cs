@@ -13,7 +13,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
     {
             modelBuilder.HasAnnotation("ProductVersion", "10.0.10");
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.AccountingPeriods>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.AccountingPeriods>(entity =>
             {
                 entity.ToTable("AccountingPeriods");
                 entity.HasKey(e => e.Id);
@@ -32,7 +32,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 });
                 entity.HasIndex(e => new { e.TenantId, e.PeriodKey }).IsUnique().HasDatabaseName("IX_AP_Period");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.RevaluationDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.RevaluationDocumentId).OnDelete(DeleteBehavior.Restrict);
             });
 
             modelBuilder.Entity<Motorix.Modules.Dealer.Entities.CarFeatureAssignments>(entity =>
@@ -111,10 +111,10 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasIndex(e => new { e.ListingStatus, e.PublishedAt }).IsDescending(false, true).HasFilter("IsDeleted = 0").HasDatabaseName("IX_Cars_Marketplace");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne<Motorix.Modules.Dealer.Entities.CarStatuses>().WithMany().HasForeignKey(e => e.StatusId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Currencies>().WithMany().HasForeignKey(e => e.ListingCurrencyCode).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Currencies>().WithMany().HasForeignKey(e => e.ListingCurrencyCode).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Treasury.Entities.CashboxEntries>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.CashboxEntries>(entity =>
             {
                 entity.ToTable("CashboxEntries");
                 entity.HasKey(e => e.Id);
@@ -137,10 +137,10 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasIndex(e => new { e.TenantId, e.CashboxId, e.OccurredAt, e.SequenceNo }).HasDatabaseName("IX_CE_Balance");
                 entity.HasIndex(e => e.DocumentId).HasDatabaseName("IX_CE_Document");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Cashboxes>().WithMany().HasForeignKey(e => e.CashboxId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Cashboxes>().WithMany().HasForeignKey(e => e.CashboxId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Treasury.Entities.Cashboxes>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.Cashboxes>(entity =>
             {
                 entity.ToTable("Cashboxes");
                 entity.HasKey(e => e.Id);
@@ -156,10 +156,10 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.Property(e => e.UpdatedAt).HasColumnType("datetime2").IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
                 entity.HasIndex(e => new { e.TenantId, e.CurrencyCode, e.IsActive }).HasDatabaseName("IX_Cashboxes_Tenant");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.ChartOfAccounts>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.ChartOfAccounts>(entity =>
             {
                 entity.ToTable("ChartOfAccounts");
                 entity.HasKey(e => e.Id);
@@ -175,7 +175,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.CostAllocations>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.CostAllocations>(entity =>
             {
                 entity.ToTable("CostAllocations");
                 entity.HasKey(e => e.Id);
@@ -195,13 +195,13 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasIndex(e => e.AllocationDocumentId).HasDatabaseName("IX_CA_AllocDoc");
                 entity.HasIndex(e => e.CarId).HasDatabaseName("IX_CA_Car");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.CostDocumentId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.AllocationDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.CostDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.AllocationDocumentId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne<Motorix.Modules.Dealer.Entities.Cars>().WithMany().HasForeignKey(e => e.CarId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.CostAllocations>().WithMany().HasForeignKey(e => e.ReversalOfId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.CostAllocations>().WithMany().HasForeignKey(e => e.ReversalOfId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Treasury.Entities.Currencies>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.Currencies>(entity =>
             {
                 entity.ToTable("Currencies");
                 entity.HasKey(e => e.Code);
@@ -211,7 +211,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.Property(e => e.IsActive).IsRequired().HasDefaultValue(true);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Treasury.Entities.CurrencyLots>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.CurrencyLots>(entity =>
             {
                 entity.ToTable("CurrencyLots");
                 entity.HasKey(e => e.Id);
@@ -232,8 +232,8 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 });
                 entity.HasIndex(e => new { e.TenantId, e.CashboxId, e.LotDate }).HasDatabaseName("IX_Lots_Mwa");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Cashboxes>().WithMany().HasForeignKey(e => e.CashboxId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Cashboxes>().WithMany().HasForeignKey(e => e.CashboxId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
             });
 
             modelBuilder.Entity<Motorix.Modules.Dealer.Entities.Customers>(entity =>
@@ -287,7 +287,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasOne<Motorix.Modules.Identity.Entities.Users>().WithMany().HasForeignKey(e => e.ReviewedByUserId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.DocumentAttachments>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.DocumentAttachments>(entity =>
             {
                 entity.ToTable("DocumentAttachments");
                 entity.HasKey(e => e.Id);
@@ -300,10 +300,10 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.Property(e => e.CreatedAt).HasColumnType("datetime2").IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
                 entity.HasIndex(e => e.DocumentId).HasDatabaseName("IX_DA_Doc");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.DocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.DocumentId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.DocumentCounters>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.DocumentCounters>(entity =>
             {
                 entity.ToTable("DocumentCounters");
                 entity.HasKey(e => new { e.TenantId, e.DocType });
@@ -313,7 +313,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Treasury.Entities.ExchangeDealAllocations>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.ExchangeDealAllocations>(entity =>
             {
                 entity.ToTable("ExchangeDealAllocations");
                 entity.HasKey(e => e.Id);
@@ -333,12 +333,12 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasIndex(e => e.DealDocumentId).HasDatabaseName("IX_EDA_Deal");
                 entity.HasIndex(e => e.TargetCarId).HasDatabaseName("IX_EDA_Car");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.DealDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.DealDocumentId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne<Motorix.Modules.Dealer.Entities.Cars>().WithMany().HasForeignKey(e => e.TargetCarId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.TargetDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.TargetDocumentId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Treasury.Entities.ExchangeDealDetails>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.ExchangeDealDetails>(entity =>
             {
                 entity.ToTable("ExchangeDealDetails");
                 entity.HasKey(e => e.DealDocumentId);
@@ -361,14 +361,14 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 });
                 entity.HasIndex(e => e.PaidCashboxId).HasDatabaseName("IX_EDD_Paid");
                 entity.HasIndex(e => e.ReceivedCashboxId).HasDatabaseName("IX_EDD_Recv");
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.DealDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.DealDocumentId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Cashboxes>().WithMany().HasForeignKey(e => e.PaidCashboxId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Cashboxes>().WithMany().HasForeignKey(e => e.ReceivedCashboxId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Currencies>().WithMany().HasForeignKey(e => e.CommissionCurrencyCode).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Cashboxes>().WithMany().HasForeignKey(e => e.PaidCashboxId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Cashboxes>().WithMany().HasForeignKey(e => e.ReceivedCashboxId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Currencies>().WithMany().HasForeignKey(e => e.CommissionCurrencyCode).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.ExpenseCategories>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.ExpenseCategories>(entity =>
             {
                 entity.ToTable("ExpenseCategories");
                 entity.HasKey(e => e.Id);
@@ -379,7 +379,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.ExpenseDetails>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.ExpenseDetails>(entity =>
             {
                 entity.ToTable("ExpenseDetails");
                 entity.HasKey(e => e.ExpenseDocumentId);
@@ -388,9 +388,9 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.Property(e => e.CategoryId).IsRequired();
                 entity.Property(e => e.Description).HasColumnType("nvarchar(max)");
                 entity.HasIndex(e => e.CategoryId).HasDatabaseName("IX_ED_Category");
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.ExpenseDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.ExpenseDocumentId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.ExpenseCategories>().WithMany().HasForeignKey(e => e.CategoryId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.ExpenseCategories>().WithMany().HasForeignKey(e => e.CategoryId).OnDelete(DeleteBehavior.Restrict);
             });
 
             modelBuilder.Entity<Motorix.Modules.Dealer.Entities.Features>(entity =>
@@ -405,7 +405,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.FinancialDocuments>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.FinancialDocuments>(entity =>
             {
                 entity.ToTable("FinancialDocuments");
                 entity.HasKey(e => e.Id);
@@ -445,14 +445,14 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasIndex(e => new { e.SupplierId, e.Status }).HasDatabaseName("IX_FD_Supplier");
                 entity.HasIndex(e => new { e.CustomerId, e.Status }).HasDatabaseName("IX_FD_Customer");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.Suppliers>().WithMany().HasForeignKey(e => e.SupplierId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.ReversalOfId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.ReplacedById).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.AccountingPeriods>().WithMany().HasForeignKey(e => e.AccountingPeriodId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Suppliers>().WithMany().HasForeignKey(e => e.SupplierId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.ReversalOfId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.ReplacedById).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.AccountingPeriods>().WithMany().HasForeignKey(e => e.AccountingPeriodId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Treasury.Entities.FxRates>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.FxRates>(entity =>
             {
                 entity.ToTable("FxRates");
                 entity.HasKey(e => e.Id);
@@ -463,10 +463,10 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.Property(e => e.Source).HasMaxLength(50).IsRequired().HasDefaultValue("Manual");
                 entity.Property(e => e.CreatedAt).HasColumnType("datetime2").IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
                 entity.HasIndex(e => new { e.CurrencyCode, e.RateDate }).IsUnique().HasDatabaseName("IX_FxRates_CcyDate");
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.FxRevaluationLines>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.FxRevaluationLines>(entity =>
             {
                 entity.ToTable("FxRevaluationLines");
                 entity.HasKey(e => e.Id);
@@ -487,12 +487,12 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.Property(e => e.Memo).HasMaxLength(500);
                 entity.HasIndex(e => e.RunId).HasDatabaseName("IX_FRL_Run");
                 entity.HasIndex(e => new { e.ItemType, e.ItemReferenceId }).HasDatabaseName("IX_FRL_Item");
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FxRevaluationRuns>().WithMany().HasForeignKey(e => e.RunId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FxRevaluationRuns>().WithMany().HasForeignKey(e => e.RunId).OnDelete(DeleteBehavior.Cascade);
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.FxRevaluationRates>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.FxRevaluationRates>(entity =>
             {
                 entity.ToTable("FxRevaluationRates");
                 entity.HasKey(e => e.Id);
@@ -501,11 +501,11 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.Property(e => e.CurrencyCode).HasMaxLength(3).IsRequired();
                 entity.Property(e => e.ClosingRate).HasPrecision(19, 8).IsRequired();
                 entity.HasIndex(e => new { e.RunId, e.CurrencyCode }).IsUnique().HasDatabaseName("IX_FRR_RunCcy");
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FxRevaluationRuns>().WithMany().HasForeignKey(e => e.RunId).OnDelete(DeleteBehavior.Cascade);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FxRevaluationRuns>().WithMany().HasForeignKey(e => e.RunId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.FxRevaluationRuns>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.FxRevaluationRuns>(entity =>
             {
                 entity.ToTable("FxRevaluationRuns");
                 entity.HasKey(e => e.Id);
@@ -528,13 +528,13 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasIndex(e => e.AccountingPeriodId).IsUnique().HasFilter("Status = 1").HasDatabaseName("IX_FR_PeriodPosted");
                 entity.HasIndex(e => new { e.TenantId, e.ClosingDate }).HasDatabaseName("IX_FR_Tenant");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.AccountingPeriods>().WithMany().HasForeignKey(e => e.AccountingPeriodId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.DocumentId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FxRevaluationRuns>().WithMany().HasForeignKey(e => e.ReversalOfRunId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FxRevaluationRuns>().WithMany().HasForeignKey(e => e.ReplacedByRunId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.AccountingPeriods>().WithMany().HasForeignKey(e => e.AccountingPeriodId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.DocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FxRevaluationRuns>().WithMany().HasForeignKey(e => e.ReversalOfRunId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FxRevaluationRuns>().WithMany().HasForeignKey(e => e.ReplacedByRunId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.IdempotencyKeys>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.IdempotencyKeys>(entity =>
             {
                 entity.ToTable("IdempotencyKeys");
                 entity.HasKey(e => e.Id);
@@ -551,7 +551,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.InstallmentSchedules>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.InstallmentSchedules>(entity =>
             {
                 entity.ToTable("InstallmentSchedules");
                 entity.HasKey(e => e.Id);
@@ -569,10 +569,10 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 });
                 entity.HasIndex(e => new { e.TargetDocumentId, e.DueDate }).HasDatabaseName("IX_IS_Target");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.TargetDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.TargetDocumentId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.JournalEntries>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.JournalEntries>(entity =>
             {
                 entity.ToTable("JournalEntries");
                 entity.HasKey(e => e.Id);
@@ -588,11 +588,11 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasIndex(e => new { e.TenantId, e.EntryNumber }).IsUnique().HasDatabaseName("IX_JE_Number");
                 entity.HasIndex(e => e.DocumentId).HasDatabaseName("IX_JE_Doc");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.DocumentId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.JournalEntries>().WithMany().HasForeignKey(e => e.ReversalOfEntryId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.DocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.JournalEntries>().WithMany().HasForeignKey(e => e.ReversalOfEntryId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.JournalLines>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.JournalLines>(entity =>
             {
                 entity.ToTable("JournalLines");
                 entity.HasKey(e => e.Id);
@@ -618,11 +618,11 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasIndex(e => new { e.TenantId, e.AccountId }).HasDatabaseName("IX_JL_Account");
                 entity.HasIndex(e => e.CarId).HasDatabaseName("IX_JL_Car");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.JournalEntries>().WithMany().HasForeignKey(e => e.EntryId).OnDelete(DeleteBehavior.Cascade);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.ChartOfAccounts>().WithMany().HasForeignKey(e => e.AccountId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Cashboxes>().WithMany().HasForeignKey(e => e.CashboxId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.Suppliers>().WithMany().HasForeignKey(e => e.SupplierId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.JournalEntries>().WithMany().HasForeignKey(e => e.EntryId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne<Motorix.Modules.Finance.Entities.ChartOfAccounts>().WithMany().HasForeignKey(e => e.AccountId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Cashboxes>().WithMany().HasForeignKey(e => e.CashboxId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Suppliers>().WithMany().HasForeignKey(e => e.SupplierId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne<Motorix.Modules.Dealer.Entities.Cars>().WithMany().HasForeignKey(e => e.CarId).OnDelete(DeleteBehavior.Restrict);
             });
 
@@ -648,7 +648,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasOne<Motorix.Modules.Identity.Entities.Users>().WithMany().HasForeignKey(e => e.ReviewedByUserId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.LoanDetails>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.LoanDetails>(entity =>
             {
                 entity.ToTable("LoanDetails");
                 entity.HasKey(e => e.LoanDocumentId);
@@ -662,11 +662,11 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.Property(e => e.FxTreatment).IsRequired().HasDefaultValue(0);
                 entity.Property(e => e.Notes).HasColumnType("nvarchar(max)");
                 entity.HasIndex(e => new { e.TenantId, e.LoanType }).HasDatabaseName("IX_LD_Tenant");
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.LoanDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.LoanDocumentId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.MaintenanceCenterPhones>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.MaintenanceCenterPhones>(entity =>
             {
                 entity.ToTable("MaintenanceCenterPhones");
                 entity.HasKey(e => e.Id);
@@ -675,10 +675,10 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.Property(e => e.Label).HasMaxLength(100);
                 entity.Property(e => e.PhoneNumber).HasMaxLength(50).IsRequired();
                 entity.HasIndex(e => e.CenterId).HasDatabaseName("IX_MCP_Center");
-                entity.HasOne<Motorix.Modules.Dealer.Entities.MaintenanceCenters>().WithMany().HasForeignKey(e => e.CenterId).OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne<Motorix.Modules.Finance.Entities.MaintenanceCenters>().WithMany().HasForeignKey(e => e.CenterId).OnDelete(DeleteBehavior.Cascade);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.MaintenanceCenters>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.MaintenanceCenters>(entity =>
             {
                 entity.ToTable("MaintenanceCenters");
                 entity.HasKey(e => e.Id);
@@ -692,7 +692,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.MaintenanceDetails>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.MaintenanceDetails>(entity =>
             {
                 entity.ToTable("MaintenanceDetails");
                 entity.HasKey(e => e.MaintenanceDocumentId);
@@ -704,10 +704,10 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.Property(e => e.Treatment).IsRequired().HasDefaultValue(0);
                 entity.HasIndex(e => e.CarId).HasDatabaseName("IX_MD_Car");
                 entity.HasIndex(e => e.MaintenanceCenterId).HasDatabaseName("IX_MD_Center");
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.MaintenanceDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.MaintenanceDocumentId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne<Motorix.Modules.Dealer.Entities.Cars>().WithMany().HasForeignKey(e => e.CarId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.MaintenanceCenters>().WithMany().HasForeignKey(e => e.MaintenanceCenterId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.MaintenanceCenters>().WithMany().HasForeignKey(e => e.MaintenanceCenterId).OnDelete(DeleteBehavior.Restrict);
             });
 
             modelBuilder.Entity<Motorix.Modules.Marketplace.Entities.MarketplaceEvents>(entity =>
@@ -727,7 +727,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasOne<Motorix.Modules.Dealer.Entities.Cars>().WithMany().HasForeignKey(e => e.CarId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.PaymentApplications>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.PaymentApplications>(entity =>
             {
                 entity.ToTable("PaymentApplications");
                 entity.HasKey(e => e.Id);
@@ -747,9 +747,9 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasIndex(e => e.PaymentDocumentId).HasDatabaseName("IX_PA_Payment");
                 entity.HasIndex(e => e.TargetDocumentId).HasDatabaseName("IX_PA_Target");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.PaymentDocumentId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.TargetDocumentId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.InstallmentSchedules>().WithMany().HasForeignKey(e => e.TargetInstallmentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.PaymentDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.TargetDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.InstallmentSchedules>().WithMany().HasForeignKey(e => e.TargetInstallmentId).OnDelete(DeleteBehavior.Restrict);
             });
 
             modelBuilder.Entity<Motorix.Modules.Identity.Entities.Permissions>(entity =>
@@ -795,7 +795,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasOne<Motorix.Modules.Dealer.Entities.Cars>().WithMany().HasForeignKey(e => e.CarId).OnDelete(DeleteBehavior.Cascade);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.PurchaseLines>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.PurchaseLines>(entity =>
             {
                 entity.ToTable("PurchaseLines");
                 entity.HasKey(e => e.Id);
@@ -814,11 +814,11 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasIndex(e => e.PurchaseDocumentId).HasDatabaseName("IX_PL_Doc");
                 entity.HasIndex(e => e.CarId).HasDatabaseName("IX_PL_Car");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.PurchaseDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.PurchaseDocumentId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne<Motorix.Modules.Dealer.Entities.Cars>().WithMany().HasForeignKey(e => e.CarId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.SaleDetails>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.SaleDetails>(entity =>
             {
                 entity.ToTable("SaleDetails");
                 entity.HasKey(e => e.SaleDocumentId);
@@ -828,7 +828,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.Property(e => e.CogsSnapshot).HasPrecision(19, 4).IsRequired();
                 entity.Property(e => e.GrossProfitSnapshot).HasPrecision(19, 4).IsRequired();
                 entity.HasIndex(e => e.CarId).IsUnique().HasDatabaseName("IX_SD_Car");
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.SaleDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.SaleDocumentId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne<Motorix.Modules.Dealer.Entities.Cars>().WithMany().HasForeignKey(e => e.CarId).OnDelete(DeleteBehavior.Restrict);
             });
@@ -910,7 +910,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasIndex(e => e.Code).IsUnique().HasDatabaseName("IX_SP_Code");
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.Suppliers>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.Suppliers>(entity =>
             {
                 entity.ToTable("Suppliers");
                 entity.HasKey(e => e.Id);
@@ -928,7 +928,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.Property(e => e.UpdatedAt).HasColumnType("datetime2").IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
                 entity.HasIndex(e => new { e.TenantId, e.Name }).HasDatabaseName("IX_Sup_TenantName");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Currencies>().WithMany().HasForeignKey(e => e.DefaultCurrencyCode).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Currencies>().WithMany().HasForeignKey(e => e.DefaultCurrencyCode).OnDelete(DeleteBehavior.Restrict);
             });
 
             modelBuilder.Entity<Motorix.Modules.Platform.Entities.TenantSubscriptions>(entity =>
@@ -974,7 +974,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.Property(e => e.UpdatedAt).HasColumnType("datetime2").IsRequired().HasDefaultValueSql("SYSUTCDATETIME()");
                 entity.HasIndex(e => e.Slug).IsUnique().HasDatabaseName("IX_Tenants_Slug");
                 entity.HasIndex(e => new { e.IsActive, e.Status, e.City }).HasDatabaseName("IX_Tenants_Marketplace");
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Currencies>().WithMany().HasForeignKey(e => e.FunctionalCurrencyCode).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Currencies>().WithMany().HasForeignKey(e => e.FunctionalCurrencyCode).OnDelete(DeleteBehavior.Restrict);
             });
 
             modelBuilder.Entity<Motorix.Modules.Identity.Entities.UserPermissions>(entity =>
@@ -1010,7 +1010,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Motorix.Modules.Dealer.Entities.VehicleCostComponents>(entity =>
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.VehicleCostComponents>(entity =>
             {
                 entity.ToTable("VehicleCostComponents");
                 entity.HasKey(e => e.Id);
@@ -1031,9 +1031,9 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
                 entity.HasIndex(e => e.SourceDocumentId).HasDatabaseName("IX_VC_Doc");
                 entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne<Motorix.Modules.Dealer.Entities.Cars>().WithMany().HasForeignKey(e => e.CarId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.SourceDocumentId).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Treasury.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
-                entity.HasOne<Motorix.Modules.Dealer.Entities.VehicleCostComponents>().WithMany().HasForeignKey(e => e.ReversalOfComponentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.SourceDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.Currencies>().WithMany().HasForeignKey(e => e.CurrencyCode).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Finance.Entities.VehicleCostComponents>().WithMany().HasForeignKey(e => e.ReversalOfComponentId).OnDelete(DeleteBehavior.Restrict);
             });
 
             modelBuilder.Entity<Motorix.Modules.Identity.Entities.VerificationCodes>(entity =>

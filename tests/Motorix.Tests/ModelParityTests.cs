@@ -3,8 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
 using Motorix.Infrastructure.Persistence;
 using Motorix.Modules.Dealer.Entities;
+using Motorix.Modules.Finance.Entities;
 using Motorix.Modules.Identity.Entities;
-using Motorix.Modules.Treasury.Entities;
 
 namespace Motorix.Tests;
 
@@ -64,6 +64,7 @@ public class ModelParityTests
     public void FinancialColumns_FollowPrecisionRules()
     {
         using var db = ModelOnlyDb();
+
         var fd = db.Model.FindEntityType(typeof(FinancialDocuments))!;
 
         var original = fd.FindProperty(nameof(FinancialDocuments.OriginalAmount))!;
@@ -84,6 +85,7 @@ public class ModelParityTests
     public void RowVersion_IsRowVersion_IdentityAndGeneratedKeys()
     {
         using var db = ModelOnlyDb();
+
         var fd = db.Model.FindEntityType(typeof(FinancialDocuments))!;
         var rowVersion = fd.FindProperty(nameof(FinancialDocuments.RowVersion))!;
         Assert.Equal("rowversion", rowVersion.GetColumnType());
@@ -103,6 +105,7 @@ public class ModelParityTests
     public void FilteredUniqueIndexes_AreConfigured()
     {
         using var db = ModelOnlyDb();
+
         var fd = db.Model.FindEntityType(typeof(FinancialDocuments))!;
         Assert.Contains(fd.GetIndexes(), i => i.GetFilter() is not null && i.IsUnique);
 

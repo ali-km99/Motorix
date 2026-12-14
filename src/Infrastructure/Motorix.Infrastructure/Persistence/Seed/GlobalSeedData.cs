@@ -1,7 +1,3 @@
-using Motorix.Modules.Identity.Entities;
-using Motorix.Modules.Platform.Entities;
-using Motorix.Modules.Treasury.Entities;
-
 namespace Motorix.Infrastructure.Persistence.Seed;
 
 /// <summary>

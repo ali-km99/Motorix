@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Motorix.Infrastructure.Persistence.Seed;
 using Motorix.Modules.Identity;
+using Motorix.BuildingBlocks.Auth;
 
 namespace Motorix.Tests;
 

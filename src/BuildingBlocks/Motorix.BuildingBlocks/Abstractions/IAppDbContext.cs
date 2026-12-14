@@ -16,4 +16,7 @@ public interface IAppDbContext
         where TEntity : class;
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>ينفّذ العملية في معاملة DB ذرية واحدة (07 §6.1 — الترحيل أثر واحد).</summary>
+    Task ExecuteInTransactionAsync(Func<CancellationToken, Task> operation, CancellationToken cancellationToken = default);
 }

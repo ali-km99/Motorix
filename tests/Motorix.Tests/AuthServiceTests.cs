@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Motorix.BuildingBlocks.Exceptions;
 using Motorix.Infrastructure.Persistence.Seed;
 using Motorix.Infrastructure.Reference;
-using Motorix.Modules.Dealer.Entities;
+using Motorix.Modules.Finance.Entities;
 using Motorix.Infrastructure.Time;
 using Motorix.Modules.Identity.Auth;
 using Motorix.Modules.Identity.Dtos;

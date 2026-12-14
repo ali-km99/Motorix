@@ -29,20 +29,19 @@ MODULE_TABLES = {
     "Identity": [
         "Tenants", "Users", "Permissions", "UserPermissions", "VerificationCodes",
     ],
-    "Treasury": [
+    "Dealer": [
+        # بيانات المعرض (docs/04: سيارات، عملاء)
+        "CarStatuses", "Cars", "CarImages", "Features", "CarFeatureAssignments", "Customers",
+    ],
+    "Finance": [
+        # ⭐ النواة المالية (docs/04 §2): محرّك مستندات، خزائن/لوتات، صرافة، مشتريات،
+        # تكاليف/توزيع، صيانة، مصروفات، مبيعات/COGS، قيود
         "Currencies", "FxRates", "Cashboxes", "CashboxEntries", "CurrencyLots",
         "ExchangeDealDetails", "ExchangeDealAllocations",
-    ],
-    "Dealer": [
-        # بيانات المعرض
-        "CarStatuses", "Cars", "CarImages", "Features", "CarFeatureAssignments", "Customers",
-        # المستندات والتكاليف
         "FinancialDocuments", "Suppliers", "PurchaseLines", "PaymentApplications",
         "CostAllocations", "VehicleCostComponents", "LoanDetails",
-        # التشغيل المالي
         "MaintenanceCenters", "MaintenanceCenterPhones", "MaintenanceDetails",
         "ExpenseCategories", "ExpenseDetails", "SaleDetails", "InstallmentSchedules",
-        # المحاسبة والرقابة
         "ChartOfAccounts", "JournalEntries", "JournalLines", "AccountingPeriods",
         "DocumentAttachments", "FxRevaluationRuns", "FxRevaluationRates",
         "FxRevaluationLines", "IdempotencyKeys", "DocumentCounters",
@@ -569,15 +568,43 @@ public partial class InitialCreate : Migration
 {schema_literal}
         \"\"\";
 
+    private const string InitialViewCashboxBalancesSql = \"\"\"
+        CREATE VIEW dbo.v_CashboxBalances AS
+        SELECT cb.TenantId, cb.Id AS CashboxId, cb.Name, cb.CurrencyCode,
+               cb.CachedBalance, cb.MwaBookRate,
+               COALESCE(SUM(CASE WHEN ce.Direction = 1 THEN ce.Amount ELSE 0 END), 0) AS TotalIn,
+               COALESCE(SUM(CASE WHEN ce.Direction = 0 THEN ce.Amount ELSE 0 END), 0) AS TotalOut,
+               COALESCE(SUM(CASE WHEN ce.Direction = 1 THEN ce.Amount ELSE -ce.Amount END), 0) AS Balance
+        FROM dbo.Cashboxes cb
+        LEFT JOIN dbo.CashboxEntries ce ON ce.CashboxId = cb.Id
+        GROUP BY cb.TenantId, cb.Id, cb.Name, cb.CurrencyCode, cb.CachedBalance, cb.MwaBookRate;
+        \"\"\";
+    private const string InitialViewFxExposureSql = \"\"\"
+        CREATE VIEW dbo.v_FxExposure AS
+        SELECT b.TenantId, b.CurrencyCode,
+               b.Balance AS CashboxBalance,
+               COALESCE(REPLACE(STR(r.Rate, 30, 8), ' ', ''), '0') AS RateToFunctionalText
+        FROM dbo.v_CashboxBalances b
+        OUTER APPLY (
+            SELECT TOP 1 r2.Rate
+            FROM dbo.FxRates r2
+            WHERE r2.CurrencyCode = b.CurrencyCode
+            ORDER BY r2.RateDate DESC
+        ) r;
+        \"\"\";
+
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
     {{
         migrationBuilder.Sql(InitialSchemaSql);
+        migrationBuilder.Sql(InitialViewCashboxBalancesSql);
+        migrationBuilder.Sql(InitialViewFxExposureSql);
     }}
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {{
+        migrationBuilder.Sql("DROP VIEW IF EXISTS dbo.v_FxExposure; DROP VIEW IF EXISTS dbo.v_CashboxBalances;");
         migrationBuilder.Sql(\"\"\"
 {drops}
         \"\"\");
@@ -620,7 +647,7 @@ def emit_sln():
         ("Motorix.Infrastructure", r"src\Infrastructure\Motorix.Infrastructure\Motorix.Infrastructure.csproj"),
         ("Motorix.Modules.Identity", r"src\Modules\Motorix.Modules.Identity\Motorix.Modules.Identity.csproj"),
         ("Motorix.Modules.Dealer", r"src\Modules\Motorix.Modules.Dealer\Motorix.Modules.Dealer.csproj"),
-        ("Motorix.Modules.Treasury", r"src\Modules\Motorix.Modules.Treasury\Motorix.Modules.Treasury.csproj"),
+        ("Motorix.Modules.Finance", r"src\Modules\Motorix.Modules.Finance\Motorix.Modules.Finance.csproj"),
         ("Motorix.Modules.Marketplace", r"src\Modules\Motorix.Modules.Marketplace\Motorix.Modules.Marketplace.csproj"),
         ("Motorix.Modules.Platform", r"src\Modules\Motorix.Modules.Platform\Motorix.Modules.Platform.csproj"),
         ("Motorix.Web", r"src\Web\Motorix.Web\Motorix.Web.csproj"),
@@ -678,7 +705,9 @@ def proj_refs(items):
 def emit_csprojs():
     p = lambda n: f'<ProjectReference Include="..\\..\\..\\{n}" />'
     write("src/BuildingBlocks/Motorix.BuildingBlocks/Motorix.BuildingBlocks.csproj",
-          CSPROJ.format(sdk="Microsoft.NET.Sdk", ns="Motorix.BuildingBlocks", refs=""))
+          CSPROJ.format(sdk="Microsoft.NET.Sdk", ns="Motorix.BuildingBlocks", refs=proj_refs([
+              '<FrameworkReference Include="Microsoft.AspNetCore.App" />',
+          ])))
     mod_ref = proj_refs(['<ProjectReference Include="..\\..\\BuildingBlocks\\Motorix.BuildingBlocks\\Motorix.BuildingBlocks.csproj" />']) + proj_refs([
         '<FrameworkReference Include="Microsoft.AspNetCore.App" />',
     ])
@@ -688,7 +717,7 @@ def emit_csprojs():
             '<PackageReference Include="System.IdentityModel.Tokens.Jwt" />',
         ],
     }
-    for mod in ("Identity", "Dealer", "Treasury", "Marketplace", "Platform"):
+    for mod in ("Identity", "Dealer", "Finance", "Marketplace", "Platform"):
         extra = mod_extra.get(f"Motorix.Modules.{mod}", [])
         refs = mod_ref + (proj_refs(extra) if extra else "")
         write(f"src/Modules/Motorix.Modules.{mod}/Motorix.Modules.{mod}.csproj",
@@ -697,7 +726,7 @@ def emit_csprojs():
         '<ProjectReference Include="..\\..\\BuildingBlocks\\Motorix.BuildingBlocks\\Motorix.BuildingBlocks.csproj" />',
         '<ProjectReference Include="..\\..\\Modules\\Motorix.Modules.Identity\\Motorix.Modules.Identity.csproj" />',
         '<ProjectReference Include="..\\..\\Modules\\Motorix.Modules.Dealer\\Motorix.Modules.Dealer.csproj" />',
-        '<ProjectReference Include="..\\..\\Modules\\Motorix.Modules.Treasury\\Motorix.Modules.Treasury.csproj" />',
+        '<ProjectReference Include="..\\..\\Modules\\Motorix.Modules.Finance\\Motorix.Modules.Finance.csproj" />',
         '<ProjectReference Include="..\\..\\Modules\\Motorix.Modules.Marketplace\\Motorix.Modules.Marketplace.csproj" />',
         '<ProjectReference Include="..\\..\\Modules\\Motorix.Modules.Platform\\Motorix.Modules.Platform.csproj" />',
     ]) + proj_refs([
