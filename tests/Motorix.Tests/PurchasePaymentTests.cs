@@ -545,7 +545,6 @@ public class PurchasePaymentTests
             new[] { new PaymentApplicationSpec(invoice.DocumentId, first.Id, 25000m, 25000m, null) },
             null,
             null)));
-
     }
 
     [Fact]
