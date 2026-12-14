@@ -560,9 +560,9 @@ public sealed class ExchangeDealService : IExchangeDealService
             FunctionalAmount = MwaCalculator.BookValue(request.PaidAmount, paidRate),
             AccountingPeriodId = period.Id,
             Notes = request.Notes,
-            CreatedByUserId = (_currentUser.UserId ?? throw new AppValidationException("authenticated user required")),
+            CreatedByUserId = _currentUser.UserId ?? throw new AppValidationException("authenticated user required"),
             PostedAt = now,
-            PostedByUserId = (_currentUser.UserId ?? throw new AppValidationException("authenticated user required")),
+            PostedByUserId = _currentUser.UserId ?? throw new AppValidationException("authenticated user required"),
             CreatedAt = now,
             UpdatedAt = now,
         };

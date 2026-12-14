@@ -21,7 +21,7 @@ public static class ExchangeEndpoints
     {
         var exchanges = app.MapGroup("/api/v1/finance/exchange-deals").RequireAuthorization();
 
-        exchanges.MapPost("", async (
+        exchanges.MapPost(string.Empty, async (
             CreateExchangeDealRequest request,
             [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
             IExchangeDealService service,

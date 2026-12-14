@@ -66,10 +66,10 @@ public class ExchangeDealTests
 
         // الحركات: مخرج 10,000 LYD ووارد 1,000,000 KRW
         var entries = fx.Db.Set<CashboxEntries>().Where(e => e.DocumentId == first.DocumentId).ToList();
-        var outflow = Assert.Single(entries.Where(e => e.Direction == (int)CashboxEntryDirection.Out));
+        var outflow = Assert.Single(entries, e => e.Direction == (int)CashboxEntryDirection.Out);
         Assert.Equal(10000m, outflow.Amount);
         Assert.Equal(paid.Id, outflow.CashboxId);
-        var inflow = Assert.Single(entries.Where(e => e.Direction == (int)CashboxEntryDirection.In));
+        var inflow = Assert.Single(entries, e => e.Direction == (int)CashboxEntryDirection.In);
         Assert.Equal(1000000m, inflow.Amount);
         Assert.Equal(received.Id, inflow.CashboxId);
 
@@ -175,7 +175,7 @@ public class ExchangeDealTests
         var journal = fx.Db.Set<JournalEntries>().Single(j => j.DocumentId == deal.DocumentId);
         var lines = fx.Db.Set<JournalLines>().Where(l => l.EntryId == journal.Id).ToList();
         Assert.Equal(lines.Sum(l => l.Debit), lines.Sum(l => l.Credit));
-        var expenseLine = Assert.Single(lines.Where(l => l.AccountId == fx.AccountId("6100")));
+        var expenseLine = Assert.Single(lines, l => l.AccountId == fx.AccountId("6100"));
         Assert.Equal(50m, expenseLine.Debit);
         Assert.Empty(fx.Db.Set<VehicleCostComponents>().ToList()); // Expense لا تُنشأ منها مكوّنات
 
@@ -275,8 +275,8 @@ public class ExchangeDealTests
         await service.AddAllocationAsync(deal.DocumentId, new AddAllocationRequest(0, 888, null, 300000m, null));
         var view = await service.GetAsync(deal.DocumentId);
         Assert.Equal(2, view.Allocations.Count);
-        Assert.Equal(700000m, view.Allocations.Sum(a => a.Units));
-        Assert.True(view.ReceivedAmount - view.Allocations.Sum(a => a.Units) >= 0);
+        Assert.Equal(700000m, view.Allocations.Sum(a => a.AllocatedReceivedUnits));
+        Assert.True(view.ReceivedAmount - view.Allocations.Sum(a => a.AllocatedReceivedUnits) >= 0);
 
         // تخصيص يتجاوز الوحدات المستلمة مرفوض (SC-10)
         await Assert.ThrowsAsync<AppValidationException>(() =>
