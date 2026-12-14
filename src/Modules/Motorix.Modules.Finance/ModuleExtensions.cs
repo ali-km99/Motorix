@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Motorix.Modules.Finance.Cashboxes;
 using Motorix.Modules.Finance.Documents;
 using Motorix.Modules.Finance.Endpoints;
+using Motorix.Modules.Finance.Exchanges;
 using Motorix.Modules.Finance.Journals;
 using Motorix.Modules.Finance.Periods;
 
@@ -19,9 +20,10 @@ public static class ModuleExtensions
         services.AddScoped<IDocumentEngine, DocumentEngine>();
         services.AddScoped<IIdempotencyService, IdempotencyService>();
         services.AddScoped<ICashboxService, CashboxService>();
+        services.AddScoped<IExchangeDealService, ExchangeDealService>();
         return services;
     }
 
     public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app) =>
-        app.MapTreasuryEndpoints().MapFinanceDocumentEndpoints().MapPeriodEndpoints();
+        app.MapTreasuryEndpoints().MapFinanceDocumentEndpoints().MapPeriodEndpoints().MapExchangeEndpoints();
 }
