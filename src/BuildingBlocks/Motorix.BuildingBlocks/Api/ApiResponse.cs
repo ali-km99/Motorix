@@ -17,13 +17,3 @@ public sealed class ApiResponse<T>
     public static ApiResponse<T> Fail(ApiError error, string traceId) =>
         new() { Success = false, Error = error, TraceId = traceId };
 }
-
-/// <summary>خطأ موحد داخل الغلاف.</summary>
-public sealed class ApiError
-{
-    public string Code { get; init; } = ErrorCodes.Internal;
-
-    public string Message { get; init; } = string.Empty;
-
-    public IReadOnlyDictionary<string, string[]>? Details { get; init; }
-}
