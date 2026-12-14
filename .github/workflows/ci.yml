@@ -19,26 +19,23 @@ jobs:
         run: dotnet build Motorix.sln -c Release --no-restore
       - name: Format (whitespace)
         run: dotnet format whitespace Motorix.sln --verify-no-changes
-      - name: Format diff capture (temp)
-        if: failure()
-        run: |
-          dotnet format whitespace Motorix.sln
-          git diff --output=format.diff
-          { echo '```diff'; cat format.diff; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          n=0
-          while IFS= read -r line; do
-            n=$((n+1))
-            [ "$n" -gt 120 ] && break
-            echo "::warning title=fmt::${line:0:250}"
-          done < format.diff
-      - name: Upload format diff (temp)
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: format-diff
-          path: format.diff
       - name: Unit tests
         run: dotnet test tests/Motorix.Tests/Motorix.Tests.csproj -c Release --no-build --filter "Category!=Integration" --logger "trx;LogFileName=unit.trx"
+      - name: Report failed tests
+        if: failure()
+        run: |
+          f=$(find . -name unit.trx -print -quit)
+          if [ -n "$f" ]; then
+            python3 - "$f" <<'PY'
+          import re, sys
+          data = open(sys.argv[1], encoding='utf-8-sig').read()
+          for m in re.finditer(r'<UnitTestResult\b[^>]*outcome="Failed"[^>]*>', data):
+              name = re.search(r'testName="([^"]+)"', m.group(0))
+              print(f'::error title=unit-test::{name.group(1) if name else "unknown"}')
+          for msg in re.findall(r'<Message>(.*?)</Message>', data, re.S)[:10]:
+              print('::warning title=unit-msg::' + msg.strip().replace(chr(10), ' ')[:250])
+          PY
+          fi
       - name: EF migration script (validates snapshot + migration)
         run: |
           set -o pipefail
