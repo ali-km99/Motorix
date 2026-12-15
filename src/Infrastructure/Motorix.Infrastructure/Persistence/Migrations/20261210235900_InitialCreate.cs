@@ -455,6 +455,7 @@ public partial class InitialCreate : Migration
         CREATE TABLE MaintenanceCenters (
             Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
             TenantId BIGINT NOT NULL,
+            SupplierId BIGINT NOT NULL,              -- ركيزة الالتزام (مورد المركز)
             Name NVARCHAR(200) NOT NULL,
             Notes NVARCHAR(MAX) NULL,
             CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
@@ -500,6 +501,7 @@ public partial class InitialCreate : Migration
             TenantId BIGINT NOT NULL,
             CategoryId BIGINT NOT NULL,
             Description NVARCHAR(MAX) NULL,
+            CashboxId BIGINT NULL,                   -- الدفع الفوري (NULL = آجل)
             CONSTRAINT FK_ED_Doc FOREIGN KEY (ExpenseDocumentId) REFERENCES FinancialDocuments(Id),
             CONSTRAINT FK_ED_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id),
             CONSTRAINT FK_ED_Categories FOREIGN KEY (CategoryId) REFERENCES ExpenseCategories(Id)

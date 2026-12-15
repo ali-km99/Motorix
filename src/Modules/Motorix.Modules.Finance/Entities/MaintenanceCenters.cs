@@ -10,6 +10,9 @@ public class MaintenanceCenters
     public long TenantId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string? Notes { get; set; }
+
+    /// <summary>الطرف ذو الالتزام (07: «كل من له التزام» = مورد) — ركيزة الدفعات والأرصدة.</summary>
+    public long SupplierId { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
 }

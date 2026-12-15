@@ -440,6 +440,7 @@ CREATE INDEX IX_LD_Tenant ON LoanDetails (TenantId, LoanType);
 CREATE TABLE MaintenanceCenters (
     Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     TenantId BIGINT NOT NULL,
+    SupplierId BIGINT NOT NULL,                  -- ركيزة الالتزام (مورد المركز — 07: «كل من له التزام»)
     Name NVARCHAR(200) NOT NULL,
     Notes NVARCHAR(MAX) NULL,
     CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
@@ -485,6 +486,7 @@ CREATE TABLE ExpenseDetails (
     TenantId BIGINT NOT NULL,
     CategoryId BIGINT NOT NULL,
     Description NVARCHAR(MAX) NULL,
+    CashboxId BIGINT NULL,                       -- الدفع الفوري (NULL = آجل على مورد)
     CONSTRAINT FK_ED_Doc FOREIGN KEY (ExpenseDocumentId) REFERENCES FinancialDocuments(Id),
     CONSTRAINT FK_ED_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id),
     CONSTRAINT FK_ED_Categories FOREIGN KEY (CategoryId) REFERENCES ExpenseCategories(Id)

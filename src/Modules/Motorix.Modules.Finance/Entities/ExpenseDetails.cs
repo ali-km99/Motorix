@@ -10,4 +10,7 @@ public class ExpenseDetails
     public long TenantId { get; set; }
     public long CategoryId { get; set; }
     public string? Description { get; set; }
+
+    /// <summary>الخزينة عند الدفع الفوري (NULL = آجل على مورد).</summary>
+    public long? CashboxId { get; set; }
 }
