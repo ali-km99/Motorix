@@ -3,6 +3,7 @@ using Motorix.BuildingBlocks.Api;
 using Motorix.BuildingBlocks.Constants;
 using Motorix.BuildingBlocks.Exceptions;
 using Motorix.BuildingBlocks.Financial;
+using Motorix.Modules.Finance.Cashboxes;
 using Motorix.Modules.Finance.Documents;
 using Motorix.Modules.Finance.Dtos;
 using Motorix.Modules.Finance.Entities;
