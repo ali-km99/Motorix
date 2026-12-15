@@ -115,7 +115,6 @@ public static class MarketplaceEndpoints
         });
 
         // ── الثقة والتحليلات (المرحلة 11) ──
-
         market.MapGet("showrooms/{slug}/reviews", async (string slug, int? page, int? pageSize, IReviewService service, HttpContext ctx, CancellationToken ct) =>
             Results.Ok(ApiResponse<PagedResult<ReviewDto>>.Ok(
                 await service.ListAsync(slug, page ?? 1, pageSize ?? 20, ct),
