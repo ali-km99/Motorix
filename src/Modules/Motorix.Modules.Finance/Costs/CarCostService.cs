@@ -4,6 +4,7 @@ using Motorix.BuildingBlocks.Exceptions;
 using Motorix.BuildingBlocks.Financial;
 using Motorix.Modules.Finance.Dtos;
 using Motorix.Modules.Finance.Entities;
+using Motorix.Modules.Finance.Journals;
 
 namespace Motorix.Modules.Finance.Costs;
 
