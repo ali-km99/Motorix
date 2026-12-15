@@ -110,6 +110,9 @@ public sealed class PublicCarCatalog(IAppDbContext db) : ICarReadModel
         return true;
     }
 
+    public Task<long> CountPublishedAsync(CancellationToken ct) =>
+        Task.FromResult(db.SetUnfiltered<Entities.Cars>().LongCount(c => !c.IsDeleted && c.ListingStatus == 1));
+
     private static CarStateRef MapState(Entities.Cars car) => new(car.Id, car.TenantId, car.ListingStatus, car.IsDeleted, car.Slug);
 
     /// <summary>مرشحات نصية بعد التطبيع العربي (خارج شجرة الاستعلام).</summary>

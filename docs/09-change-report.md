@@ -845,3 +845,30 @@
 - `docs/01` §3.6 و`docs/03` المرحلة 12 و`docs/02` §10/§11 («كما كانت» — الشبكة من `GlobalSeedData`) — منفَّذة كما وُثقت؛ لا انحراف يُذكر.
 - الوحدات تبقى **بلا اعتماد بينها** — `ISubscriptionGuard` و`IPaymentGatewayProvider` في BuildingBlocks؛ `TenantProvisionerService` (Infrastructure) يمنح basic.
 - CI أخضر **صفر تحذيرات وصفر ملاحظات** (دورتا بناء + اختبارات + `Migrate on empty SQL Server`).
+
+---
+
+# ملحق 15 — المرحلة 13: لوحة المنصة (15 ديسمبر 2026)
+
+## نطاق التنفيذ
+إدارة المعارض وحالاتها + لوحة مؤشرات + إحصاءات السوق — **كلها PlatformAdmin فقط (المصفوفة 31 بلا توسيع)**، والتكامل بين الوحدات **عبر عقود BuildingBlocks فقط** (مبدأ «لا اعتماد بين الوحدات»).
+
+## عقود جديدة في BuildingBlocks/Catalog (الكلفة الوحيدة للتكامل)
+- **`ShowroomAdminItem`**: صف إدارة معرض شامل (TenantId، الاسم/Slug/City، Status، IsActive، VerificationStatus، الهاتف/البريد، متوسط التقييم وعدد المراجعات، CreatedAt).
+- **`MarketplaceStatsSnapshot`**: إحصاءات السوق (روابط مشاركة/مشاهدات، أحداث: مشاهدة/اتصال/واتساب، المراجعات (عدد/متوسط)، البلاغات (إجمالي/مفتوح)، التوثيقات المعلقة).
+- **`IMarketplaceAdminStats.GetSnapshotAsync`** — تُنفَّذ في Marketplace.
+- **`IShowroomReadModel`** +`ListAllForAdminAsync(ShowroomFilterSpec)` (SetUnfiltered للوحة) و`SetTenantStatusAsync(tenantId,status,isActive)`.
+- **`ICarReadModel`** +`CountPublishedAsync` — تُنفَّذ في Dealer.
+
+## واجهات المنصة (Platform/Endpoints/DashboardEndpoints.cs)
+- `GET /api/v1/platform/dashboard` → **`PlatformDashboardDto`**: المعارض (إجمالي/نشط/موقوف/مرفوض/موثّق)، طلبات التوثيق المعلقة، الاشتراكات النشطة وتوزيعها على الخطط (`PlanCountDto`)، الإيراد، الفواتير غير المدفوعة (عدد/مبلغ)، البلاغات (إجمالي/مفتوح)، السيارات المنشورة، وإحصاءات السوق (`Market`).
+- `GET /api/v1/platform/showrooms?city=&verified=&q=` → `ShowroomAdminItem[]` (فلاتر: مدينة + موثّق + بحث بالاسم/السلاج).
+- `GET /api/v1/platform/showrooms/{id}` → عنصر واحد (404 عند الغياب).
+- `POST /api/v1/platform/showrooms/{id}/status` بجسم `SetShowroomStatusRequest(Status 0–3, IsActive)` — الحالة غير المسموحة → **400**؛ تغيير الحالة يستدعي SetActiveStatus صراحةً (منع التعارض بين Status وIsActive).
+
+## ملاحظات تنفيذية
+- `ShowroomFilterSpec` في عقود القراءة **بيانات مسطحة** (لا اعتماد على كيانات الوحدات).
+- Marketplace تبني `MarketplaceStatsSnapshot` بنفسها (كائن BuildingBlocks) — لا اعتماد على Platform.
+- `SubscriptionsByPlan` تُحسب من `SubscriptionService.GetByStatusAsync` + `PlanService.GetByIdAsync` (اقتران داخلي في Platform فقط).
+- الإحصاءات المالية (الإيراد/الفواتير) من كيانات Platform مباشرة؛ وإحصاءات السوق عبر `IMarketplaceAdminStats`.
+- **اختبارات:** 3 (`PlatformDashboardTests`): إدارة المعارض (فلاتر + تغيير الحالة)، مؤشرات اللوحة (اشتراكات/خطط/فواتير/بلاغات/توثيقات)، وإحصاءات السوق + السيارات المنشورة. CI أخضر **صفر تحذيرات وصفر ملاحظات**.

@@ -15,11 +15,15 @@ public static class ModuleExtensions
         services.AddScoped<IPlanService, PlanService>();
         services.AddScoped<ISubscriptionService, SubscriptionService>();
         services.AddScoped<IInvoiceService, InvoiceService>();
+        services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<ISubscriptionGuard, SubscriptionGuard>();
         services.AddSingleton<IPaymentGatewayProvider, ManualPaymentGatewayProvider>();
         return services;
     }
 
-    public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder app) =>
-        app.MapBillingRoutes();
+    public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder app)
+    {
+        _ = app.MapBillingRoutes();
+        return app.MapDashboardRoutes();
+    }
 }
