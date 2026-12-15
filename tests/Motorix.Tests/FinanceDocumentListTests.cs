@@ -23,23 +23,45 @@ public sealed class FinanceDocumentListTests
         AddDoc(db, 1, DocType.PurchaseInvoice, "PI-000002", DocumentStatus.Draft, new DateTime(2026, 12, 1), "شراء قطع غيار", 50m);
         AddDoc(db, 1, DocType.Sale, "SL-000001", DocumentStatus.Posted, new DateTime(2026, 12, 5), "بيع هونداي", 200m);
 
-        var sales = FinanceDocumentQuery.List(db, (int)DocType.Sale, null, null, null, null, 1, 20);
+        var sales = FinanceDocumentQuery.List(db, (int)DocType.Sale, null, null, null, null, null, 1, 20);
         Assert.Equal(1, sales.TotalCount);
         Assert.Equal("SL-000001", sales.Items[0].DocNumber);
 
-        var posted = FinanceDocumentQuery.List(db, null, (int)DocumentStatus.Posted, null, null, null, 1, 20);
+        var posted = FinanceDocumentQuery.List(db, null, (int)DocumentStatus.Posted, null, null, null, null, 1, 20);
         Assert.Equal(2, posted.TotalCount);
 
-        var december = FinanceDocumentQuery.List(db, null, null, new DateTime(2026, 12, 1), new DateTime(2026, 12, 31), null, 1, 20);
+        var december = FinanceDocumentQuery.List(db, null, null, new DateTime(2026, 12, 1), new DateTime(2026, 12, 31), null, null, 1, 20);
         Assert.Equal(2, december.TotalCount);
 
-        var search = FinanceDocumentQuery.List(db, null, null, null, null, "قطع", 1, 20);
+        var search = FinanceDocumentQuery.List(db, null, null, null, null, "قطع", null, 1, 20);
         Assert.Equal(1, search.TotalCount);
         Assert.Equal("PI-000002", search.Items[0].DocNumber);
 
         // البحث برقم المستند أيضاً
-        var byNumber = FinanceDocumentQuery.List(db, null, null, null, null, "SL-0000", 1, 20);
+        var byNumber = FinanceDocumentQuery.List(db, null, null, null, null, "SL-0000", null, 1, 20);
         Assert.Equal(1, byNumber.TotalCount);
+    }
+
+    [Fact]
+    public void List_Filters_By_Party_Supplier_Vs_Customer_Payments()
+    {
+        using var db = TestDb.Create(new FakeTenantContext(1));
+        var supplierPayment = AddDoc(db, 1, DocType.Payment, "PY-000001", DocumentStatus.Posted, new DateTime(2026, 12, 1), "دفعة مورد", 100m);
+        supplierPayment.SupplierId = 11;
+        var collection = AddDoc(db, 1, DocType.Payment, "PY-000002", DocumentStatus.Posted, new DateTime(2026, 12, 2), "تحصيل عميل", 200m);
+        collection.CustomerId = 22;
+        db.SaveChanges();
+
+        var supplierOnly = FinanceDocumentQuery.List(db, (int)DocType.Payment, null, null, null, null, "supplier", 1, 20);
+        Assert.Equal(1, supplierOnly.TotalCount);
+        Assert.Equal("PY-000001", supplierOnly.Items[0].DocNumber);
+
+        var customerOnly = FinanceDocumentQuery.List(db, (int)DocType.Payment, null, null, null, null, "customer", 1, 20);
+        Assert.Equal(1, customerOnly.TotalCount);
+        Assert.Equal("PY-000002", customerOnly.Items[0].DocNumber);
+
+        var both = FinanceDocumentQuery.List(db, (int)DocType.Payment, null, null, null, null, null, 1, 20);
+        Assert.Equal(2, both.TotalCount);
     }
 
     [Fact]
@@ -51,8 +73,8 @@ public sealed class FinanceDocumentListTests
             AddDoc(db, 1, DocType.Expense, $"EX-{i:D6}", DocumentStatus.Posted, new DateTime(2026, 1, i), "مصروف", i);
         }
 
-        var page1 = FinanceDocumentQuery.List(db, (int)DocType.Expense, null, null, null, null, 1, 2);
-        var page2 = FinanceDocumentQuery.List(db, (int)DocType.Expense, null, null, null, null, 2, 2);
+        var page1 = FinanceDocumentQuery.List(db, (int)DocType.Expense, null, null, null, null, null, 1, 2);
+        var page2 = FinanceDocumentQuery.List(db, (int)DocType.Expense, null, null, null, null, null, 2, 2);
 
         Assert.Equal(5, page1.TotalCount);
         Assert.Equal(2, page1.Items.Count);
@@ -66,8 +88,8 @@ public sealed class FinanceDocumentListTests
     public void List_Rejects_Invalid_Paging()
     {
         using var db = TestDb.Create(new FakeTenantContext(1));
-        Assert.Throws<AppValidationException>(() => FinanceDocumentQuery.List(db, null, null, null, null, null, 0, 20));
-        Assert.Throws<AppValidationException>(() => FinanceDocumentQuery.List(db, null, null, null, null, null, 1, 51));
+        Assert.Throws<AppValidationException>(() => FinanceDocumentQuery.List(db, null, null, null, null, null, null, 0, 20));
+        Assert.Throws<AppValidationException>(() => FinanceDocumentQuery.List(db, null, null, null, null, null, null, 1, 51));
     }
 
     [Theory]
@@ -87,7 +109,7 @@ public sealed class FinanceDocumentListTests
         Assert.Equal(expected, FinanceDocumentQuery.RequiredPermission(docType));
     }
 
-    private static void AddDoc(
+    private static FinancialDocuments AddDoc(
         Motorix.Infrastructure.Persistence.MotorixDbContext db,
         long tenantId,
         DocType type,
@@ -97,7 +119,7 @@ public sealed class FinanceDocumentListTests
         string? notes,
         decimal amount)
     {
-        db.Add(new FinancialDocuments
+        var document = new FinancialDocuments
         {
             TenantId = tenantId,
             DocType = (int)type,
@@ -110,7 +132,9 @@ public sealed class FinanceDocumentListTests
             FunctionalAmount = amount,
             Notes = notes,
             CreatedByUserId = 1,
-        });
+        };
+        db.Add(document);
         db.SaveChanges();
+        return document;
     }
 }

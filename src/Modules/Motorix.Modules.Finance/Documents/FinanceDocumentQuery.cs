@@ -33,6 +33,7 @@ public static class FinanceDocumentQuery
         DateTime? from,
         DateTime? to,
         string? search,
+        string? party,
         int page,
         int pageSize)
     {
@@ -68,6 +69,16 @@ public static class FinanceDocumentQuery
         {
             var term = search.Trim();
             query = query.Where(d => d.DocNumber.Contains(term) || (d.Notes != null && d.Notes.Contains(term)));
+        }
+
+        // تمييز نوع الطرف: supplier (دفعات الموردين) / customer (تحصيلات العملاء) — كلاهما DocType.Payment.
+        if (string.Equals(party, "supplier", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(d => d.SupplierId != null);
+        }
+        else if (string.Equals(party, "customer", StringComparison.OrdinalIgnoreCase))
+        {
+            query = query.Where(d => d.CustomerId != null);
         }
 
         var totalCount = query.Count();

@@ -45,5 +45,5 @@ public static class ModuleExtensions
     }
 
     public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app) =>
-        app.MapTreasuryEndpoints().MapFinanceDocumentEndpoints().MapPeriodEndpoints().MapExchangeEndpoints().MapPurchasesEndpoints().MapCostsEndpoints().MapMaintenanceEndpoints().MapExpenseEndpoints().MapSalesEndpoints();
+        app.MapTreasuryEndpoints().MapFinanceDocumentEndpoints().MapPeriodEndpoints().MapExchangeEndpoints().MapPurchasesEndpoints().MapCostsEndpoints().MapMaintenanceEndpoints().MapExpenseEndpoints().MapSalesEndpoints().MapFinanceReferenceEndpoints();
 }
