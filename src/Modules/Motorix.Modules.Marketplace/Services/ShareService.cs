@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.Extensions.Caching.Memory;
 using Motorix.BuildingBlocks.Abstractions;
+using Motorix.BuildingBlocks.Api;
 using Motorix.BuildingBlocks.Catalog;
 using Motorix.BuildingBlocks.Exceptions;
 using Motorix.BuildingBlocks.Sharing;
