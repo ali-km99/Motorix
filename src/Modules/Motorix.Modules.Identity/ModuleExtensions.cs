@@ -16,6 +16,7 @@ public static class ModuleExtensions
         services.AddScoped<IOtpService, OtpService>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IUserService, UserService>();
+        services.AddScoped<Motorix.BuildingBlocks.Catalog.IShowroomReadModel, Motorix.Modules.Identity.Services.PublicShowroomDirectory>();
         return services;
     }
 }

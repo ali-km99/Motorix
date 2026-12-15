@@ -724,3 +724,45 @@
 
 - `docs/07` §4/§6/§12 و`docs/08` سيناريوهات #9/11/12..17/18/22/27/28/30/33/34/35/43/52 و`docs/10` §2.3/§2.4 منفَّذة كما تُرجمت؛ لا انحراف يُذكر.
 - CI أخضر **صفر تحذيرات وصفر ملاحظات** (آخر تثبيت على 5e916be للمرحلة 6).
+
+---
+
+# ملحق 12 — المرحلة 10: السوق العام ⭐ (15 ديسمبر 2026)
+
+> **الحالة: منفَّذة ✅** (CI أخضر — صفر تحذيرات وصفر ملاحظات). نطاق المرحلة 10 = **البحث المتقدم + الصفحات العامة عبر Slug + دليل المعارض + السيارات المميزة** فقط؛ أحداث السوق/QR/المشاركات/التقييمات/البلاغات/تدفق التوثيق = **المرحلة 11**، والفرونتات = 15–16.
+
+## نطاق المرحلة المنفَّذ
+
+- **بحث متقدم** (`GET /api/v1/marketplace/cars`): 11 مرشحًا — `q` (نص حر)، ماركة، موديل، سنة من/إلى، سعر من/إلى، مدينة، وقود، ناقل حركة، هيكل؛ **تطبيع عربي** (أإآ←ا، ة←ه، ى←ي، إزالة التشكيل، ضغط المسافات) بمطابقة Contains؛ **فرز متعدد** (`sort`: الأحدث افتراضياً، `price_asc`، `price_desc`، `year_desc`، `views_desc`)؛ **ترقيم موحد `PageSize` 1–50** (B13).
+- **صفحة سيارة عامة** (`GET /api/v1/marketplace/cars/{slug}`): تفاصيل + صور + بيانات المعرض للتواصل + **عدّاد مشاهدات** (`MarketplaceViewsCount`)؛ 404 لغير المنشور أو معرض غير نشط.
+- **دليل المعارض** (`GET /api/v1/marketplace/showrooms`) بفلترة مدينة/توثيق/نص + **صفحة معرض عامة** (`GET /api/v1/marketplace/showrooms/{slug}`).
+- **سيارات مميزة** (`GET /api/v1/marketplace/featured`): **الموثق أولاً** ثم الأكثر مشاهدة، الحد 50.
+- كل النقاط **عامة للزوار** (بلا `RequireAuthorization`) ضمن غلاف `ApiResponse` الموحد.
+
+## القواعد المفروضة (docs/01 §3.4 + docs/04 §2/§3 — منفَّذة حرفياً)
+
+- **لا اعتماد بين الوحدات إلا عبر عقود**: `ICarReadModel` (تُنفَّذ في Dealer — `PublicCarCatalog`) و`IShowroomReadModel` (تُنفَّذ في Identity — `PublicShowroomDirectory`) في `Motorix.BuildingBlocks.Catalog`؛ `PublicMarketplaceService` (Marketplace) يركّب النتيجة.
+- **تجاوز فلاتر العزل** (docs/04 §3): `IAppDbContext.SetUnfiltered<T>()` جديد في العقد + `IgnoreQueryFilters()` في `MotorixDbContext` — الوحدات تبقى **بلا اعتماد EF** (قراءة LINQ متزامنة على نمط الوحدات الحالي).
+- **الظهور:** `ListingStatus=Published` + `IsDeleted=0` + **معرض نشط** (`IsActive` + `Status=Active`) — الموقوف/المباع/المحذوف/معرض غير نشط = غير مرئي (404 للتفاصيل).
+- **`SellingPrice` تسويقي فقط — لا علاقة له بالتكلفة** (لا حقل تكلفة في السوق إطلاقاً).
+- **التعقيم بالبناء:** نماذج `PublicCarItem/PublicCarDetails/PublicShowroomItem/PublicShowroomDetails` لا تحمل `Notes`/`VinNumber` ولا أي حقل مالي خاص، وحقولهما **لا تُقرأ أصلاً** من الكيانات (اختبار: JSON الاستجابة خالٍ منها).
+- معيار VI (لا تسريب بيانات المعرض الداخلي): صفحات السوق تعرض الاسم/المدينة/الشعار/التواصل العام فقط — لا اشتراكات ولا تكاليف.
+
+## الاختبارات المنفَّذة فعلياً (`MarketplaceTests` — 8 اختبارات)
+
+| الاختبار | يثبت |
+|---|---|
+| `Search_ArabicNormalization_Filters_Sort_And_Paging` | «اوتو» تطابق «أوتو» + فلترة سعر/سنة + فرز سعر نازل + تقييد PageSize=50 |
+| `Search_Brand_Fuel_And_ShowroomCity_Filters` | فلاتر ماركة/وقود + **المدينة تخص مَعرض السيارة** (بالتطبيع العربي) |
+| `CarDetails_Sanitized_IncrementsViews_HidesUnpublished` | JSON خالٍ من التكلفة/الربح/VIN/Notes + عدّاد المشاهدات + 404 لغير المنشور |
+| `Search_Hides_InactiveShowroom_Deleted_And_Unpublished` | إخفاء محذوف/مؤجل (Paused)/مباع (Sold)/معرض غير نشط |
+| `Featured_VerifiedShowrooms_First` | الموثّق أولاً مهما قلّت مشاهداته + حد 50 |
+| `ShowroomDirectory_City_And_Verified_Filters` | فلترة مدينة/توثيق + بحث بالتطبيع العربي على الاسم |
+| `ShowroomDetails_BySlug_HidesInactive` | صفحة المعرض العامة + إخفاء غير النشط |
+| `Search_VisibleAcrossTenants_EvenWhenCallerLoggedIn` | السوق يتجاوز فلاتر المستأجر حتى لمستخدم مسجّل (docs/04 §3) |
+
+## تأكيد التوافق
+
+- `docs/01` §3.4 (السوق العام) و`docs/03` المرحلة 10 و`docs/04` §2/§3 وجدول `docs/08` (معيار VI) — منفَّذة كما وُثقت؛ لا انحراف يُذكر.
+- `IAppDbContext` مُوسَّع بـ `SetUnfiltered` فقط (إضافة تعاقدية — لا كسر للمستهلكين الحاليين).
+- CI أخضر **صفر تحذيرات وصفر ملاحظات** (دورتا بناء + اختبارات + `Migrate on empty SQL Server`).

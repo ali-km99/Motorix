@@ -9,6 +9,12 @@ public interface IAppDbContext
     IQueryable<TEntity> Set<TEntity>()
         where TEntity : class;
 
+    /// <summary>
+    /// استعلام يتجاوز فلاتر العزل — للسوق العام فقط: يعرض Published + مستأجر نشط (docs/04 §3).
+    /// </summary>
+    IQueryable<TEntity> SetUnfiltered<TEntity>()
+        where TEntity : class;
+
     void Add<TEntity>(TEntity entity)
         where TEntity : class;
 

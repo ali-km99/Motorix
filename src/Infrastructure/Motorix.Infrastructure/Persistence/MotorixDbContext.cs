@@ -19,6 +19,8 @@ public partial class MotorixDbContext : DbContext, IAppDbContext
 
     IQueryable<TEntity> IAppDbContext.Set<TEntity>() => Set<TEntity>();
 
+    IQueryable<TEntity> IAppDbContext.SetUnfiltered<TEntity>() => Set<TEntity>().IgnoreQueryFilters();
+
     void IAppDbContext.Add<TEntity>(TEntity entity) => Set<TEntity>().Add(entity);
 
     void IAppDbContext.Remove<TEntity>(TEntity entity) => Set<TEntity>().Remove(entity);

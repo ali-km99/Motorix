@@ -150,6 +150,7 @@ app.MapGet("/api/v1/system/info", (MotorixDbContext db, IClock clock) =>
 app.MapIdentityEndpoints();
 app.MapFinanceEndpoints();
 app.MapDealerEndpoints();
+app.MapMarketplaceEndpoints();
 
 // ترحيلات EF تلقائية + التزيين عند الإقلاع (01 §4 «ترحيلات EF تلقائية»)
 if (app.Configuration.GetValue("Database:AutoMigrate", true))
