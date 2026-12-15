@@ -38,7 +38,8 @@ public class UserServiceTests
             new Motorix.Infrastructure.Time.SystemClock(),
             new FakeTenantContext(tenant.Id),
             new FakeCurrentUser(12345),
-            new BCryptPasswordHasher());
+            new BCryptPasswordHasher(),
+            new Motorix.BuildingBlocks.Subscriptions.AllowAllSubscriptionGuard());
         return (service, db, tenant.Id);
     }
 

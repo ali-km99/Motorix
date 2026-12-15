@@ -90,6 +90,23 @@ public sealed class TenantProvisionerService : ITenantProvisioner
             }));
         }
 
+        // اشتراك افتراضي «أساسية» عند إنشاء المستأجر (docs/01 §3.6 — حدود الخطة تُفرض فعلياً)
+        if (!await db.Set<Motorix.Modules.Platform.Entities.TenantSubscriptions>().AnyAsync(s => s.TenantId == tenantId, ct))
+        {
+            var basic = await db.Set<Motorix.Modules.Platform.Entities.SubscriptionPlans>()
+                .FirstOrDefaultAsync(p => p.Code == "basic", ct);
+            if (basic is not null)
+            {
+                db.Set<Motorix.Modules.Platform.Entities.TenantSubscriptions>().Add(new Motorix.Modules.Platform.Entities.TenantSubscriptions
+                {
+                    TenantId = tenantId,
+                    PlanId = basic.Id,
+                    IsActive = true,
+                    StartedAt = now,
+                });
+            }
+        }
+
         await db.SaveChangesAsync(ct);
     }
 }

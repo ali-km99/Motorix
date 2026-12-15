@@ -20,19 +20,22 @@ public sealed class UserService : IUserService
     private readonly ITenantContext _tenantContext;
     private readonly ICurrentUser _currentUser;
     private readonly IPasswordHasher _passwordHasher;
+    private readonly Motorix.BuildingBlocks.Subscriptions.ISubscriptionGuard _subscriptions;
 
     public UserService(
         IAppDbContext db,
         IClock clock,
         ITenantContext tenantContext,
         ICurrentUser currentUser,
-        IPasswordHasher passwordHasher)
+        IPasswordHasher passwordHasher,
+        Motorix.BuildingBlocks.Subscriptions.ISubscriptionGuard subscriptions)
     {
         _db = db;
         _clock = clock;
         _tenantContext = tenantContext;
         _currentUser = currentUser;
         _passwordHasher = passwordHasher;
+        _subscriptions = subscriptions;
     }
 
     public Task<IReadOnlyList<UserDto>> ListAsync(CancellationToken cancellationToken = default)
@@ -63,6 +66,13 @@ public sealed class UserService : IUserService
         }
 
         var tenantId = _tenantContext.RequireTenant();
+
+        // حد الخطة: MaxStaffUsers (docs/01 §3.6 — 403 عند التجاوز)
+        _subscriptions.EnsureWithinLimit(
+            tenantId,
+            "MaxStaffUsers",
+            _db.Set<Users>().Count(u => u.TenantId == tenantId));
+
         var username = request.Username.Trim();
         if (_db.Set<Users>().Any(u => u.TenantId == tenantId && u.Username == username))
         {

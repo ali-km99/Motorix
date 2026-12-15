@@ -178,6 +178,7 @@ app.MapIdentityEndpoints();
 app.MapFinanceEndpoints();
 app.MapDealerEndpoints();
 app.MapMarketplaceEndpoints();
+app.MapPlatformEndpoints();
 
 // ترحيلات EF تلقائية + التزيين عند الإقلاع (01 §4 «ترحيلات EF تلقائية»)
 if (app.Configuration.GetValue("Database:AutoMigrate", true))

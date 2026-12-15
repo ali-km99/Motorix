@@ -21,13 +21,18 @@ public sealed class ShareService(
     ITenantContext tenant,
     ICarReadModel cars,
     IShowroomReadModel showrooms,
-    IMemoryCache cache) : IShareService
+    IMemoryCache cache,
+    Motorix.BuildingBlocks.Subscriptions.ISubscriptionGuard subscriptions) : IShareService
 {
     private const int MaxContactSubmissions = 200;
 
     public async Task<ShareDto> CreateAsync(long carId, string? contactAddress, DateTime? expiresAt, CancellationToken ct)
     {
         var tenantId = tenant.RequireTenant();
+
+        // ميزة الخطة: QrSharing (docs/01 §3.6 — 403 عند التجاوز)
+        subscriptions.EnsureFeature(tenantId, "QrSharing");
+
         var car = await cars.GetStateByIdAsync(carId, ct);
         if (car is null || car.TenantId != tenantId)
         {
