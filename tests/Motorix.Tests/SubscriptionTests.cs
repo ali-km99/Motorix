@@ -211,6 +211,8 @@ public sealed class SubscriptionTests
         // Provision يمنح «أساسية» افتراضياً — والحدود تُفرض بعدها
         AddShowroom(db, 3, "new-shop", "معرض جديد", "تريبولي");
         await new TenantProvisionerService(db).ProvisionAsync(3, CancellationToken.None);
+
+        fx.SwitchTo(null, 1, "PlatformAdmin");
         var subscription = await fx.Subscriptions.GetForTenantAsync(3, CancellationToken.None);
         Assert.Equal("basic", subscription!.PlanCode);
 
