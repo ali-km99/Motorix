@@ -806,3 +806,42 @@
 - `docs/01` §3.4/§3.5 و`docs/03` المرحلة 11 و`docs/04` (QRCoder/B5/B7/كاش المشاركة) — منفَّذة كما وُثقت؛ لا انحراف يُذكر.
 - `IAppDbContext` بلا تغيير إضافي (امتدادات العقود فقط)؛ `Directory.Packages.props` أُضيف إليه `QRCoder 1.6.0` (CPM).
 - CI أخضر **صفر تحذيرات وصفر ملاحظات** (دورتا بناء + اختبارات + `Migrate on empty SQL Server`).
+
+---
+
+# ملحق 14 — المرحلة 12: الاشتراكات والفوترة (15 ديسمبر 2026)
+
+> **الحالة: منفَّذة ✅** (CI أخضر — صفر ملاحظات). نطاق المرحلة 12 = **خطط/ميزات ديناميكية + اشتراكات + فواتير/دفعات + فرض الحدود فعلياً + IPaymentGatewayProvider**؛ لوحة المنصة الكاملة = المرحلة 13.
+
+## نطاق المرحلة المنفَّذ
+
+- **الخطط والجدول الديناميكي** (`SubscriptionPlans`/`SubscriptionFeatures`/`PlanFeatures`): 3 خطط مزروعة (basic «أساسية»/professional «احترافية»/business «أعمال») + 6 ميزات (MaxCars/MaxStaffUsers/MaxImagesPerCar عددية، MarketplaceListing/FeaturedListings/QrSharing منطقية) بقيم `GlobalSeedData` (−1 = غير محدود)؛ إدارة المنصة: إنشاء خطة/ميزة (كود فريد — 409) + **ضبط الشبكة بالكامل** (ترفض الأكواد المجهولة والقيم `< -1`).
+- **الاشتراكات** (`TenantSubscriptions`): اشتراك **نشط واحد** لكل مستأجر (الإسناد ينهي السابق بوقت انتهائه) + إنهاء + عرض للمنصة/للمستأجر؛ **Provision يمنح «أساسية» افتراضياً**.
+- **الفواتير** (`SubscriptionInvoices`): رقم تسلسلي لكل مستأجر (`INV-000001...` — UNIQUE(TenantId, InvoiceNumber)) + مبلغ يُضبط يدوياً (الخطط بلا أسعار مخزنة) + دورة حالات: غير مدفوعة → مدفوعة/ملغاة، والمدفوعة → مُرتجعة.
+- **الدفعات** (`SubscriptionPayments`): **سبع طرق** (نقد/تحويل/سداد/تجارو/تجارو باي/موبي مال/إدفع لي) عبر **`IPaymentGatewayProvider`** (BuildingBlocks — `ManualPaymentGatewayProvider` افتراضي يولّد مرجعاً؛ بوابات إلكترونية تُضاف لاحقاً بلا تعديل) + منع تجاوز مبلغ الفاتورة + **السداد الكامل يفعّل اشتراك خطة الفاتورة تلقائياً** (نفس الخطة = بلا إعادة تفعيل).
+- **نقاط النهاية**: جانب المستأجر (`GET /api/v1/subscriptions/my`, `/plans`, `/my/invoices`) + إدارة المنصة (`/api/v1/platform/plans|features|plans/{id}/features|tenants/{id}/subscription|subscriptions/{id}/end|invoices|invoices/{id}/cancel|refund|payments`) — كلها بحارس `PlatformAdmin` عدا جانب المستأجر.
+
+## فرض الحدود فعلياً (403 عند التجاوز — docs/01 §3.6)
+
+- العقد `ISubscriptionGuard` في BuildingBlocks (`HasFeature`/`TenantsWithFeature`/`EnsureFeature`/`EnsureWithinLimit`) — **تُنفَّذ في Platform** (`SubscriptionGuard` يقرأ `PlanFeatures` للخطة النشطة) والوحدات المستهلكة لا تعرف إلا العقد.
+- نقاط الإدراج: `MaxCars` (إنشاء سيارة)، `MaxImagesPerCar` (إضافة صورة)، `MarketplaceListing` (**النشر** فقط)، `MaxStaffUsers` (إنشاء مستخدم)، `QrSharing` (إنشاء مشاركة)، `FeaturedListings` (**تصفية** قائمة المميزة).
+- **السياسة الموثقة:** −1 = غير محدود؛ **بلا اشتراك نشط = fail-open (بلا حدود)** — والمعارض الحقيقية تحصل على «أساسية» عند `Provision` فتُفرض الحدود عليها؛ `AllowAllSubscriptionGuard` للاختبارات.
+- **المصفوفة 31 بلا توسيع:** إدارة الفوترة كلها بحارس دور `PlatformAdmin` — بلا صلاحيات جديدة.
+
+## الاختبارات المنفَّذة فعلياً (`SubscriptionTests` — 7 اختبارات)
+
+| الاختبار | يثبت |
+|---|---|
+| `PlanGrid_Seeded_AndResetByAdmin` | 3 خطط + شبكة basic (MaxCars=10) + الاستبدال الكامل + 409 للأكواد المكررة |
+| `Enforcement_MaxCars_BasicLimit_ThenUnlimited` | 403 عند السيارة الحادية عشرة في basic + أعمال (−1) بلا حد |
+| `Enforcement_MaxStaffUsers_And_MaxImagesPerCar` | 403 للمستخدم الثالث والصورة السادسة |
+| `Enforcement_FeatureGates_QrSharing_And_FeaturedListings` | QrSharing=0 → 403 للمشاركة + FeaturedListings=0 مستثنى من المميزة |
+| `Invoice_SerialNumbers_AndStatusFlow` | INV-000001/2 تسلسلي + إلغاء غير مدفوعة + إرجاع مدفوعة + رفض الدورة الخاطئة |
+| `Payment_PartialThenFull_AutoActivatesSubscription` | جزئي لا يفعّل + **الكامل يفعّل تلقائياً** + منع التجاوز |
+| `NoSubscription_FailOpen_ProvisionAssignsBasic` | fail-open بلا اشتراك + Provision يمنح basic وتُفرض حدوده |
+
+## تأكيد التوافق
+
+- `docs/01` §3.6 و`docs/03` المرحلة 12 و`docs/02` §10/§11 («كما كانت» — الشبكة من `GlobalSeedData`) — منفَّذة كما وُثقت؛ لا انحراف يُذكر.
+- الوحدات تبقى **بلا اعتماد بينها** — `ISubscriptionGuard` و`IPaymentGatewayProvider` في BuildingBlocks؛ `TenantProvisionerService` (Infrastructure) يمنح basic.
+- CI أخضر **صفر تحذيرات وصفر ملاحظات** (دورتا بناء + اختبارات + `Migrate on empty SQL Server`).

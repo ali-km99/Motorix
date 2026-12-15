@@ -20,7 +20,7 @@ public sealed class DealerTestServices
         Db.SaveChanges();
 
         var clock = new SystemClock();
-        Cars = new CarService(Db, clock, Tenant, new FakeCurrencyValidator());
+        Cars = new CarService(Db, clock, Tenant, new FakeCurrencyValidator(), new Motorix.BuildingBlocks.Subscriptions.AllowAllSubscriptionGuard());
         Customers = new CustomerService(Db, clock, Tenant);
     }
 

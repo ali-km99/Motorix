@@ -231,7 +231,7 @@ public sealed class MarketplaceTests
         var db = TestDb.Create(caller);
         var catalog = new PublicCarCatalog(db);
         var directory = new PublicShowroomDirectory(db);
-        return (new PublicMarketplaceService(catalog, directory), db);
+        return (new PublicMarketplaceService(catalog, directory, new Motorix.BuildingBlocks.Subscriptions.AllowAllSubscriptionGuard()), db);
     }
 
     private static Tenants AddShowroom(

@@ -32,18 +32,31 @@ public sealed class CarService : ICarService
     private readonly IClock _clock;
     private readonly ITenantContext _tenantContext;
     private readonly ICurrencyValidator _currencies;
+    private readonly Motorix.BuildingBlocks.Subscriptions.ISubscriptionGuard _subscriptions;
 
-    public CarService(IAppDbContext db, IClock clock, ITenantContext tenantContext, ICurrencyValidator currencies)
+    public CarService(
+        IAppDbContext db,
+        IClock clock,
+        ITenantContext tenantContext,
+        ICurrencyValidator currencies,
+        Motorix.BuildingBlocks.Subscriptions.ISubscriptionGuard subscriptions)
     {
         _db = db;
         _clock = clock;
         _tenantContext = tenantContext;
         _currencies = currencies;
+        _subscriptions = subscriptions;
     }
 
     public async Task<CarDto> CreateAsync(CreateCarRequest request, CancellationToken cancellationToken = default)
     {
         var tenantId = _tenantContext.RequireTenant();
+
+        // حد الخطة: MaxCars (docs/01 §3.6 — 403 عند التجاوز)
+        _subscriptions.EnsureWithinLimit(
+            tenantId,
+            "MaxCars",
+            _db.Set<Entities.Cars>().Count(c => c.TenantId == tenantId && !c.IsDeleted));
         ValidateListingFields(
             request.Brand,
             request.Model,
@@ -269,6 +282,12 @@ public sealed class CarService : ICarService
             throw new AppValidationException($"invalid listing transition: {car.ListingStatus} → {request.ListingStatus}");
         }
 
+        // ميزة الخطة: MarketplaceListing عند النشر (docs/01 §3.6 — 403 عند التجاوز)
+        if (request.ListingStatus == 1)
+        {
+            _subscriptions.EnsureFeature(car.TenantId, "MarketplaceListing");
+        }
+
         car.ListingStatus = request.ListingStatus;
         if (request.ListingStatus == 1 && car.PublishedAt is null)
         {
@@ -296,6 +315,12 @@ public sealed class CarService : ICarService
         {
             throw new AppValidationException("image url is required");
         }
+
+        // حد الخطة: MaxImagesPerCar (docs/01 §3.6 — 403 عند التجاوز)
+        _subscriptions.EnsureWithinLimit(
+            car.TenantId,
+            "MaxImagesPerCar",
+            _db.Set<CarImages>().Count(i => i.CarId == car.Id));
 
         var nextOrder = _db.Set<CarImages>().Where(i => i.CarId == car.Id).Select(i => (int?)i.SortOrder).Max() + 1 ?? 0;
         var image = new CarImages

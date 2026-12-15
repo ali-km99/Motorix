@@ -9,7 +9,10 @@ namespace Motorix.Modules.Marketplace.Services;
 /// يطبّق التطبيع العربي والفرز والترقيم (PageSize 1–50)، ويستبعد المعارض غير النشطة.
 /// الاستجابات مُعقَّمة بالبناء — لا تكلفة/ربح/VIN/ملاحظات (docs/01 §3.4).
 /// </summary>
-public sealed class PublicMarketplaceService(ICarReadModel cars, IShowroomReadModel showrooms)
+public sealed class PublicMarketplaceService(
+    ICarReadModel cars,
+    IShowroomReadModel showrooms,
+    Motorix.BuildingBlocks.Subscriptions.ISubscriptionGuard subscriptions)
     : IPublicMarketplaceService
 {
     public async Task<PagedResult<PublicCarItem>> SearchAsync(
@@ -74,8 +77,10 @@ public sealed class PublicMarketplaceService(ICarReadModel cars, IShowroomReadMo
         var rows = await cars.ListPublishedAsync(new CarFilterSpec(), ct);
         var items = await FillShowroomsAsync(rows, ct);
 
-        // الموثّق أولاً ثم الأكثر مشاهدة (docs/01 §3.4)
+        // ميزة الخطة: FeaturedListings (docs/01 §3.6) — ثم الموثّق أولاً ثم الأكثر مشاهدة (docs/01 §3.4)
+        var allowed = subscriptions.TenantsWithFeature(items.Select(i => i.TenantId).Distinct().ToList(), "FeaturedListings");
         return items
+            .Where(i => allowed.Contains(i.TenantId))
             .OrderByDescending(i => i.ShowroomVerified)
             .ThenByDescending(i => i.ViewsCount)
             .ThenByDescending(i => i.PublishedAt ?? DateTime.MinValue)

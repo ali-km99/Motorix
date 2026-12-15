@@ -1,10 +1,25 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Motorix.BuildingBlocks.Subscriptions;
+using Motorix.Modules.Platform.Endpoints;
+using Motorix.Modules.Platform.Services;
 
 namespace Motorix.Modules.Platform;
 
-/// <summary>تسجيل وحدة Platform (Modular Monolith — 01 §4 «قابلية التوسع»).</summary>
+/// <summary>وحدة المنصة (المرحلة 12): خطط/ميزات ديناميكية + اشتراكات + فواتير/دفعات + حارس الحدود.</summary>
 public static class ModuleExtensions
 {
-    /// <summary>تُسجَّل خدمات الوحدة هنا عند تبنّي ميزاتها (المراحل اللاحقة).</summary>
-    public static IServiceCollection AddPlatformModule(this IServiceCollection services) => services;
+    public static IServiceCollection AddPlatformModule(this IServiceCollection services)
+    {
+        services.AddScoped<IPlanService, PlanService>();
+        services.AddScoped<ISubscriptionService, SubscriptionService>();
+        services.AddScoped<IInvoiceService, InvoiceService>();
+        services.AddScoped<ISubscriptionGuard, SubscriptionGuard>();
+        services.AddSingleton<IPaymentGatewayProvider, ManualPaymentGatewayProvider>();
+        return services;
+    }
+
+    public static IEndpointRouteBuilder MapPlatformEndpoints(this IEndpointRouteBuilder app) =>
+        app.MapBillingRoutes();
 }

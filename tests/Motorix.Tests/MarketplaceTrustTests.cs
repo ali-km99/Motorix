@@ -299,7 +299,7 @@ public sealed class MarketplaceTrustTests
             Reports = new ReportService(Db, clock, currentUser, cars);
             Verification = new VerificationService(Db, clock, tenantContext, currentUser, showrooms);
             Events = new EventService(Db, clock, tenantContext, cars);
-            Shares = new ShareService(Db, clock, tenantContext, cars, showrooms, cache);
+            Shares = new ShareService(Db, clock, tenantContext, cars, showrooms, cache, new Motorix.BuildingBlocks.Subscriptions.AllowAllSubscriptionGuard());
         }
     }
 }
