@@ -940,3 +940,34 @@
 - إضافة المراجعات تتطلب تسجيل الدخول (`.RequireAuthorization`) والرد للمالك/الموظف (`RequireRole("Owner","Staff")`) — كما في الباك.
 - البلاغات وطلبات التواصل محمية بـ Rate Limiting («reports»/«shares») — الرسائل الـ429 تُعرض عبر غلاف الخطأ الموحد.
 - منصات إدارة المنصة (موافقات التوثيق/معالجة البلاغات/الفوترة/لوحة P13) = **المرحلة 16**.
+
+---
+
+# ملحق 18 — المرحلة 16: فرونت المنصة (لوحة PlatformAdmin)
+
+## التغيير الباكي (قاعدة docs/04 §3-4)
+- **`ClaimsTenantContext.TenantId`** يُرجع الآن **null** لدور `PlatformAdmin` (التحقق من `role` claim لا من `tenantId`) — قاعدة «وليس مربوطاً بمستأجر» تُنفَّذ في المصدر الواحد: فلتر `MotorixDbContext` (`_tenantId == null || x.TenantId == _tenantId`) ينفتح تلقائياً للمشرف، و`RequireTenant` يرفضه على مسارات المستأجر. **3 اختبارات** (`ClaimsTenantContextTests`): المالك يحافظ على `tenantId` من الـJWT، والمنصة null + فحص `RequireTenant`، والمجهول null.
+
+## شاشات المنصة (7 — `/platform` بحارس `roleGuard('PlatformAdmin')`)
+| الشاشة | المسار | العقد المغطى |
+|---|---|---|
+| لوحة المؤشرات | `/platform` | `GET /platform/dashboard` — 11 بطاقة KPI + توزيع الاشتراكات حسب الخطة + إحصاءات السوق (MarketplaceStatsSnapshot) |
+| إدارة المعارض | `/platform/showrooms` | `GET /platform/showrooms?city&verified&q` + `{id}` + `POST {id}/status` (SetShowroomStatusRequest: status 0–3 + isActive) |
+| طلبات التوثيق | `/platform/verifications` | `GET` + `POST {id}/approve` + `POST {id}/reject` (RejectVerificationRequest{reason}) — المستندات في قائمة |
+| البلاغات | `/platform/reports` | `GET ?status` + `POST {id}/handle` (HandleReportRequest{action: dismiss/warn/unpublish/close, resolutionNotes}) |
+| الخطط والميزات | `/platform/plans` | `GET/POST /plans` + `GET/POST /features` (type 1=bool/2=numeric) + `GET/PUT /plans/{id}/features` (شبكة كاملة لكل الميزة، −1 = غير محدود) |
+| الاشتراكات | `/platform/subscriptions` | `GET/POST /tenants/{id}/subscription` (AssignSubscriptionRequest{planId}) + `POST /subscriptions/{id}/end` — بحث برقم المستأجر، 404 = بلا اشتراك |
+| الفواتير والدفعات | `/platform/invoices` | `GET ?tenantId&status` + `POST` (CreateInvoiceRequest) + `GET {id}` + `cancel|refund` + `GET/POST {id}/payments` (RecordPaymentRequest: method 0–7) |
+
+## النماذج والمسارات (frontend)
+- **`PlatformLayout.vue`** — Drawer منفصل: «الرقابة» (لوحة/معارض/توثيقات/بلاغات) + «الفوترة» (خطط/اشتراكات/فواتير) + تبديل السمة. الشاشات في `src/features/platform/` (7 ملفات). مرايا DTO جديدة في `core/api/types.ts` (~15 سجلاً).
+- **الحارس:** `roleGuard('PlatformAdmin')` لمجموعة `/platform`؛ حامل المنصة يُحوَّل من شاشات المعرض إلى لوحته؛ و`landingFor()` يمنع حلقات التحويل لمن لا يملك `AccountingView` (هبوط حسب الصلاحيات، ثم تحليلات السوق).
+- **القيَم المؤكدة من الباك:** InvoiceStatus 0=غير مدفوعة/1=مدفوعة/2=ملغاة/3=مستردة؛ PaymentStatus 0=معلق/1=ناجح/2=فاشل؛ PaymentMethod 0..7 (نقد/بنكي/سداد/تداول/تداول-باي/موبيمال/إدفعلي)؛ حالة المعرض 0..3 (قيد المراجعة/نشط/موقوف/مرفوض)؛ VerificationRequestStatus 0..2.
+
+## الاختبارات والـ CI
+- 16 Vitest خضراء + `npm run build` نظيف (vuetify chunk 641KB < 700). باك: 3 اختبارات ClaimsTenantContext — CI 3/3 أخضر صفر ملاحظات.
+
+## ملاحظات
+- تعيين حالة المعرض (`SetShowroomStatus`) ينفِّذ `SetActiveStatus` صراحةً — الواجهة تُظهر تنبيهاً بتوافق «نشط» مع الحالة.
+- إلغاء/إنهاء الاشتراك FAIL-OPEN (لا توقف خدمة) — كما في القرار الموثق P12.
+- ضبط ميزات الخطة **استبدال كامل** للشبكة (العقد) — الواجهة تُرسل صف كل ميزة في الكتالوج.

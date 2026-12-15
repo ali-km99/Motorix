@@ -849,3 +849,146 @@ export interface SubmitVerificationRequest {
   notes?: string | null;
   documents: VerificationDocumentSpec[];
 }
+
+// ===== المنصة (Platform) — إدارة النظام =====
+export interface PlanDto {
+  id: number;
+  code: string;
+  name: string;
+  isActive: boolean;
+}
+
+export interface FeatureDto {
+  id: number;
+  code: string;
+  name: string;
+  type: number;
+}
+
+export interface PlanFeatureValueDto {
+  featureCode: string;
+  type: number;
+  booleanValue: boolean;
+  numericValue: number;
+}
+
+export interface SubscriptionDto {
+  id: number;
+  tenantId: number;
+  planId: number;
+  planCode: string;
+  planName: string;
+  isActive: boolean;
+  startedAt: string;
+  endedAt: string | null;
+}
+
+export interface InvoiceDto {
+  id: number;
+  invoiceNumber: string;
+  tenantId: number;
+  planId: number;
+  amount: number;
+  currency: string;
+  status: number;
+  dueDate: string;
+  paidAt: string | null;
+  notes: string | null;
+  createdAt: string;
+}
+
+export interface PlatformPaymentDto {
+  id: number;
+  invoiceId: number;
+  method: number;
+  amount: number;
+  status: number;
+  transactionReference: string | null;
+  notes: string | null;
+  recordedByUserId: number | null;
+  createdAt: string;
+}
+
+export interface PlanCountDto {
+  planCode: string;
+  planName: string;
+  count: number;
+}
+
+export interface MarketplaceStatsSnapshot {
+  shareLinks: number;
+  shareViews: number;
+  eventsViews: number;
+  eventsContacts: number;
+  eventsWhatsapp: number;
+  reviewsCount: number;
+  reviewsAverage: number;
+  reportsTotal: number;
+  reportsOpen: number;
+  verificationsPending: number;
+}
+
+export interface PlatformDashboardDto {
+  showroomsTotal: number;
+  showroomsActive: number;
+  showroomsSuspended: number;
+  showroomsClosed: number;
+  showroomsVerified: number;
+  verificationsPending: number;
+  activeSubscriptions: number;
+  subscriptionsByPlan: PlanCountDto[];
+  revenueTotal: number;
+  invoicesUnpaidCount: number;
+  invoicesUnpaidAmount: number;
+  reportsTotal: number;
+  reportsOpen: number;
+  publishedCars: number;
+  market: MarketplaceStatsSnapshot;
+}
+
+export interface ShowroomAdminItem {
+  tenantId: number;
+  name: string;
+  slug: string;
+  city: string | null;
+  status: number;
+  isActive: boolean;
+  verificationStatus: number;
+  phone: string | null;
+  email: string | null;
+  averageRating: number;
+  reviewCount: number;
+  createdAt: string;
+}
+
+export interface SetShowroomStatusRequest {
+  status: number;
+  isActive: boolean;
+}
+
+export interface CreatePlanRequest {
+  code: string;
+  name: string;
+}
+
+export interface CreateFeatureRequest {
+  code: string;
+  name: string;
+  type: number;
+}
+
+export interface CreateInvoiceRequest {
+  tenantId: number;
+  planId: number;
+  amount: number;
+  currency: string;
+  dueDate: string;
+  notes?: string | null;
+}
+
+export interface RecordPaymentRequest {
+  method: number;
+  amount: number;
+  transactionReference?: string | null;
+  notes?: string | null;
+}

@@ -4,6 +4,25 @@ import { useAuthStore } from '../core/auth/store';
 const MainLayout = () => import('../layouts/MainLayout.vue');
 const PublicLayout = () => import('../layouts/PublicLayout.vue');
 
+/** أول مسار مسموح حسب صلاحيات المستخدم — يمنع حلقات التحويل لمن لا يملك AccountingView. */
+function landingFor(auth: ReturnType<typeof useAuthStore>): { name: string } {
+  const fallbacks: Array<[string, string]> = [
+    ['AccountingView', 'dashboard'],
+    ['CarsView', 'cars'],
+    ['TreasuryView', 'treasury'],
+    ['ExpensesView', 'expenses'],
+    ['SalesView', 'sales'],
+    ['SharingManage', 'sharing'],
+  ];
+  for (const [permission, name] of fallbacks) {
+    if (auth.can(permission)) {
+      return { name };
+    }
+  }
+  // تحليلات السوق متاحة لكل مستخدم مصادَق — هبوط آمن أخير.
+  return { name: 'market-analytics' };
+}
+
 /** حارس المسارات: المصادقة + الصلاحية (المالك يتجاوز — كما في الباك). */
 function guard(permission?: string) {
   return async () => {
@@ -14,8 +33,12 @@ function guard(permission?: string) {
         return { name: 'login' };
       }
     }
+    // حاملو المنصة يذهبون إلى لوحتهم — لا شاشات معرض لهم (docs/04 §3-4).
+    if (auth.me?.role === 'PlatformAdmin') {
+      return { name: 'platform-dashboard' };
+    }
     if (permission && !auth.can(permission)) {
-      return { name: 'dashboard' };
+      return landingFor(auth);
     }
     return true;
   };
@@ -32,13 +55,29 @@ function roleGuard(...roles: string[]) {
       }
     }
     if (auth.me && !roles.includes(auth.me.role)) {
-      return { name: 'dashboard' };
+      return { name: auth.me.role === 'PlatformAdmin' ? 'platform-dashboard' : 'dashboard' };
     }
     return true;
   };
 }
 
 const routes: RouteRecordRaw[] = [
+  // ===== لوحة المنصة (PlatformAdmin فقط) =====
+  {
+    path: '/platform',
+    component: () => import('../layouts/PlatformLayout.vue'),
+    beforeEnter: roleGuard('PlatformAdmin'),
+    children: [
+      { path: '', name: 'platform-dashboard', component: () => import('../features/platform/PlatformDashboardPage.vue') },
+      { path: 'showrooms', name: 'platform-showrooms', component: () => import('../features/platform/PlatformShowroomsPage.vue') },
+      { path: 'verifications', name: 'platform-verifications', component: () => import('../features/platform/PlatformVerificationsPage.vue') },
+      { path: 'reports', name: 'platform-reports', component: () => import('../features/platform/PlatformReportsPage.vue') },
+      { path: 'plans', name: 'platform-plans', component: () => import('../features/platform/PlatformPlansPage.vue') },
+      { path: 'subscriptions', name: 'platform-subscriptions', component: () => import('../features/platform/PlatformSubscriptionsPage.vue') },
+      { path: 'invoices', name: 'platform-invoices', component: () => import('../features/platform/PlatformInvoicesPage.vue') },
+    ],
+  },
+
   // ===== السوق العام (بلا مصادقة) =====
   {
     path: '/market',
