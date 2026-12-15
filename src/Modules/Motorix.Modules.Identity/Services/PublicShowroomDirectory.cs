@@ -96,6 +96,63 @@ public sealed class PublicShowroomDirectory(IAppDbContext db) : IShowroomReadMod
         return true;
     }
 
+    public Task<IReadOnlyList<ShowroomAdminItem>> ListAllForAdminAsync(ShowroomFilterSpec filter, CancellationToken ct)
+    {
+        var rows = db.SetUnfiltered<Entities.Tenants>().ToList();
+
+        if (!string.IsNullOrWhiteSpace(filter.City))
+        {
+            var city = ArabicTextNormalizer.Normalize(filter.City);
+            rows = rows.Where(t => ArabicTextNormalizer.Normalize(t.City).Contains(city)).ToList();
+        }
+
+        if (!string.IsNullOrWhiteSpace(filter.Q))
+        {
+            var q = ArabicTextNormalizer.Normalize(filter.Q);
+            rows = rows.Where(t => ArabicTextNormalizer.Normalize(t.Name).Contains(q)).ToList();
+        }
+
+        if (filter.Verified == true)
+        {
+            rows = rows.Where(t => t.VerificationStatus == 2).ToList();
+        }
+        else if (filter.Verified == false)
+        {
+            rows = rows.Where(t => t.VerificationStatus != 2).ToList();
+        }
+
+        return Task.FromResult<IReadOnlyList<ShowroomAdminItem>>(rows
+            .OrderByDescending(t => t.CreatedAt)
+            .Select(t => new ShowroomAdminItem(
+                t.Id,
+                t.Name,
+                t.Slug,
+                t.City,
+                t.Status,
+                t.IsActive,
+                t.VerificationStatus,
+                t.Phone,
+                t.Email,
+                t.AverageRating,
+                t.ReviewCount,
+                t.CreatedAt))
+            .ToList());
+    }
+
+    public async Task<bool> SetTenantStatusAsync(long tenantId, int status, bool isActive, CancellationToken ct)
+    {
+        var tenant = db.SetUnfiltered<Entities.Tenants>().FirstOrDefault(t => t.Id == tenantId);
+        if (tenant is null)
+        {
+            return false;
+        }
+
+        tenant.Status = status;
+        tenant.IsActive = isActive;
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
     private IQueryable<Entities.Tenants> ActiveQuery() => db.SetUnfiltered<Entities.Tenants>()
         .Where(t => t.IsActive && t.Status == 1);
 

@@ -23,4 +23,10 @@ public interface IShowroomReadModel
 
     /// <summary>تحديث متوسط التقييم وعدده (يُحسب من DealerReviews) — يعيد false إذا لم يوجد المستأجر.</summary>
     Task<bool> SetRatingsAsync(long tenantId, decimal averageRating, int reviewCount, CancellationToken ct);
+
+    /// <summary>كل المعارض للإدارة (بلا فلترة نشاط) — إشراف المنصة (المرحلة 13).</summary>
+    Task<IReadOnlyList<ShowroomAdminItem>> ListAllForAdminAsync(ShowroomFilterSpec filter, CancellationToken ct);
+
+    /// <summary>تغيير حالة المعرض (Status 0-3 + IsActive) — إشراف المنصة؛ يعيد false إذا لم يوجد.</summary>
+    Task<bool> SetTenantStatusAsync(long tenantId, int status, bool isActive, CancellationToken ct);
 }

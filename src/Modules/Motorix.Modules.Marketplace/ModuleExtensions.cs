@@ -18,6 +18,7 @@ public static class ModuleExtensions
         services.AddScoped<IEventService, EventService>();
         services.AddScoped<IShareService, ShareService>();
         services.AddSingleton<IQrCodeService, QrCodeService>();
+        services.AddScoped<Motorix.BuildingBlocks.Catalog.IMarketplaceAdminStats, MarketplaceAdminStats>();
         return services;
     }
 

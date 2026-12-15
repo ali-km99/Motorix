@@ -26,4 +26,7 @@ public interface ICarReadModel
 
     /// <summary>تغيير حالة الإدراج (سحب إعلان بلاغ) — يعيد false إذا لم تكن السيارة موجودة.</summary>
     Task<bool> TrySetListingStatusAsync(long carId, int listingStatus, CancellationToken ct);
+
+    /// <summary>عدد السيارات المنشورة (لوحة مؤشرات المنصة — المرحلة 13).</summary>
+    Task<long> CountPublishedAsync(CancellationToken ct);
 }
