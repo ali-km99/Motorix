@@ -12,7 +12,7 @@
 
   <ItemGroup>
     <!-- QR (docs/04): SVG/PNG — المحتوى من ShareLinks الموحَّد -->
-    <PackageReference Include="QRCoder" Version="1.6.0" />
+    <PackageReference Include="QRCoder" />
   </ItemGroup>
 
   <ItemGroup>
