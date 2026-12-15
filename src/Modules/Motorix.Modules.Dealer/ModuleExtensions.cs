@@ -14,6 +14,7 @@ public static class ModuleExtensions
     {
         services.AddScoped<ICarService, CarService>();
         services.AddScoped<ICustomerService, CustomerService>();
+        services.AddScoped<Motorix.BuildingBlocks.Catalog.ICarReadModel, Motorix.Modules.Dealer.Services.PublicCarCatalog>();
         return services;
     }
 
