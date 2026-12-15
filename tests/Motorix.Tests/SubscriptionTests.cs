@@ -347,6 +347,17 @@ public sealed class SubscriptionTests
         /// <summary>يشبّك الخطط والميزات من GlobalSeedData (كما في DatabaseSeeder.SeedPlansAsync).</summary>
         private static void SeedPlans(MotorixDbContext db)
         {
+            foreach (var (id, name) in GlobalSeedData.CarStatuses)
+            {
+                db.Add(new Motorix.Modules.Dealer.Entities.CarStatuses
+                {
+                    Id = id,
+                    Name = name,
+                });
+            }
+
+            db.SaveChanges();
+
             var plans = new Dictionary<string, Motorix.Modules.Platform.Entities.SubscriptionPlans>();
             foreach (var (code, name) in GlobalSeedData.Plans)
             {
