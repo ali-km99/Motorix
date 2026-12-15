@@ -872,3 +872,35 @@
 - `SubscriptionsByPlan` تُحسب من `SubscriptionService.GetByStatusAsync` + `PlanService.GetByIdAsync` (اقتران داخلي في Platform فقط).
 - الإحصاءات المالية (الإيراد/الفواتير) من كيانات Platform مباشرة؛ وإحصاءات السوق عبر `IMarketplaceAdminStats`.
 - **اختبارات:** 3 (`PlatformDashboardTests`): إدارة المعارض (فلاتر + تغيير الحالة)، مؤشرات اللوحة (اشتراكات/خطط/فواتير/بلاغات/توثيقات)، وإحصاءات السوق + السيارات المنشورة. CI أخضر **صفر تحذيرات وصفر ملاحظات**.
+
+---
+
+# ملحق 16 — المرحلة 14: فرونت المعرض (10 ديسمبر 2026)
+
+## نطاق التنفيذ
+لوحة معارض كاملة بـ **Vue 3 + TypeScript + Vuetify 3 + Tailwind + Pinia + Axios** (docs/04) في `frontend/` — RTL/Dark بالهوية Navy/Gold/Cairo، حارس صلاحيات لكل مسار، و`npm run build` (vue-tsc + vite) + Vitest خضراء.
+
+## إعادة صياغة العقد المالي (OD-6 — DoD المرحلة)
+- **`docs/10` أُعيدت صياغته بالكامل** ليطابق المنفَّذ: الغلاف الفعلي `ApiResponse { success, data, error { code, message, details }, traceId }` (لا `{success,message,data}` كما في 04 القديم)، المسارات الحقيقية لكل النطاقات، مصفوفة الصلاحيات كما منفَّذة (قراءات المالية = `AccountingView` ما عدا المصاريف `ExpensesView` والمبيعات `SalesView` والخزينة `TreasuryView`)، وفجوات معروفة موثقة (§5).
+
+## إضافات باك ضرورة للشاشات (ضمن المصفوفة 31)
+1. **`GET /api/v1/finance/documents`** (`FinanceDocumentQuery`): القائمة الموحدة لكل المستندات — فلاتر `docType/status/from/to/search/party` + ترقيم 1–50 (B13) + **خريطة صلاحية لكل نوع** (dinamic عبر `EnsurePermission`).
+   - فلتر **`party=supplier|customer`**: دفعات الموردين وتحصيلات العملاء كلاهما `DocType.Payment` — التمييز بـ `SupplierId/CustomerId`.
+2. **`GET /api/v1/finance/accounts`** (`AccountingView`): شجرة الحسابات النشطة — الحساب المقابل في حركات الخزائن.
+3. **`GET /api/v1/cars/statuses`** (`CarsView`): حالات السيارات المرجعية (GlobalSeedData) لقوائم الاختيار.
+
+## هيكل الفرونت (`frontend/`)
+- **core/**: `api/client.ts` (axios + Refresh تلقائي عند 401 + `Idempotency-Key` UUID لكل طلب مالي) + `api/envelope.ts` (فك الغلاف + `ApiRequestError` بتفاصيل الحقول) + `api/types.ts` (كل DTOs مطابقة للسجلات) + `auth/store.ts` (Pinia — المالك يتجاوز الصلاحيات كما في الباك).
+- **shared/**: `DocumentsTable` (جدول موحد فوق القائمة الموحدة بفلاتر وترقيم) + `useDocuments` + `useLookups` + مكوّنات (StatusChip/ErrorBanner/ConfirmDialog/PageHeader) + تسميات enums الباك + تنسيقات الأموال/التواريخ (ar-LY).
+- **layouts/**: MainLayout — قائمة مجمعة مفلترة بالصلاحيات + تبديل Dark/Light + RTL كامل.
+- **features/** (10 مجموعات، 22 شاشة): dashboard (لوحة الأرباح)، cars (قائمة/نموذج شامل/عملاء)، treasury (خزائن + تفاصيل: حركات/لوتات/قبض/صرف/تحويل/رصيد افتتاحي)، exchange (قوائم + إنشاء بعمولة OD-1 + عكس)، purchases (موردون/فواتير بأسطر/دفعات بإسناد)، costs (مستندات + محرر توزيع بالطرق السبع + تكلفة السيارة بالرقمنين)، maintenance (مراكز/أوامر)، expenses (تصنيفات/مصروفات)، sales (بيع بأقساط/تحصيلات/رصيد عميل/تعديل COGS OD-3)، reports (ربح/تكلفة نقدية/fx/دفتر مستندات بالآثار/فترات + إقفال PeriodClose).
+
+## الاختبارات والـ CI
+- **باك:** `FinanceDocumentListTests` ×4 (فلاتر/ترتيب/ترقيم/party/رفض pageSize>50 + خريطة الصلاحيات) — إجمالي اختبارات الباك الآن 75+.
+- **فرونت:** **11 Vitest** (envelope ×3 + auth store ×3 + labels/format ×5) — سباق happy-dom.
+- **CI:** وظيفة جديدة `Frontend · Type check · Build · Tests` (Node 22: `npm ci` + `npm run build` + `npm test`) — أخضر صفر ملاحظات.
+- `frontend/vercel.json` (SPA rewrite + cache الأصول) جاهز لـ Vercel (docs/04 §7)؛ `.gitignore` ياستثني node_modules/dist.
+
+## انحرافات موثقة
+- غلاف الاستجابة الفعلي `{success,data,error,traceId}` مختلف عن صياغة docs/04 §4 القديمة (`{success,message,data}`) — **docs/10 الجديد هو المرجع** ويجب تحديث 04 لاحقاً عند مراجعتها.
+- لا `GET` لقائمة صور السيارة في العقد (إضافة/حذف/أساسي فقط) — موثّق في docs/10 §5.
