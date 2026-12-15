@@ -381,6 +381,16 @@ CREATE INDEX IX_CA_CostDoc ON CostAllocations (CostDocumentId);
 CREATE INDEX IX_CA_AllocDoc ON CostAllocations (AllocationDocumentId);
 CREATE INDEX IX_CA_Car ON CostAllocations (CarId);
 
+CREATE TABLE CostDocumentDetails (
+    CostDocumentId BIGINT NOT NULL PRIMARY KEY, -- FK → FinancialDocuments (DocType 2)
+    TenantId BIGINT NOT NULL,
+    CostType INT NOT NULL,                      -- 0 Shipping, 1 Customs, 2 Clearance, 3 InternalTransport,
+                                                -- 4 PortFees, 5 Inspection, 6 Insurance, 7 PurchaseCommission, 8 Other
+    Treatment INT NOT NULL DEFAULT 0,           -- 0 Expense, 1 Capitalize (07 §5.1 — رأسمالي/تشغيلي)
+    CONSTRAINT FK_CDD_Doc FOREIGN KEY (CostDocumentId) REFERENCES FinancialDocuments(Id),
+    CONSTRAINT FK_CDD_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id)
+);
+
 CREATE TABLE VehicleCostComponents (
     Id BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
     TenantId BIGINT NOT NULL,

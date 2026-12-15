@@ -9,7 +9,7 @@ using Motorix.Modules.Identity.Entities;
 namespace Motorix.Tests;
 
 /// <summary>
-/// اتساق التصميم ↔ الكود: نموذج EF يجب أن يطابق docs/schema.sql (55 جدولاً)
+/// اتساق التصميم ↔ الكود: نموذج EF يجب أن يطابق docs/schema.sql (56 جدولاً)
 /// وأن تحترم أعمدة الدقة المالية قواعد 07 §10.
 /// </summary>
 public class ModelParityTests
@@ -40,7 +40,7 @@ public class ModelParityTests
     }
 
     [Fact]
-    public void Model_TablesMatchSchemaSql_55Tables()
+    public void Model_TablesMatchSchemaSql_56Tables()
     {
         using var db = ModelOnlyDb();
         var modelTables = db.Model.GetEntityTypes()
@@ -56,7 +56,7 @@ public class ModelParityTests
             .OrderBy(n => n, StringComparer.Ordinal)
             .ToList();
 
-        Assert.Equal(55, modelTables.Count);
+        Assert.Equal(56, modelTables.Count);
         Assert.Equal(schemaTables, modelTables);
     }
 

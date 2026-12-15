@@ -215,6 +215,18 @@ public partial class MotorixDbContext : DbContext, IAppDbContext
                 entity.HasOne<Motorix.Modules.Finance.Entities.CostAllocations>().WithMany().HasForeignKey(e => e.ReversalOfId).OnDelete(DeleteBehavior.Restrict);
             });
 
+            modelBuilder.Entity<Motorix.Modules.Finance.Entities.CostDocumentDetails>(entity =>
+            {
+                entity.ToTable("CostDocumentDetails");
+                entity.HasKey(e => e.CostDocumentId);
+                entity.Property(e => e.CostDocumentId).ValueGeneratedNever().IsRequired();
+                entity.Property(e => e.TenantId).IsRequired();
+                entity.Property(e => e.CostType).IsRequired();
+                entity.Property(e => e.Treatment).IsRequired().HasDefaultValue(0);
+                entity.HasOne<Motorix.Modules.Finance.Entities.FinancialDocuments>().WithMany().HasForeignKey(e => e.CostDocumentId).OnDelete(DeleteBehavior.Restrict);
+                entity.HasOne<Motorix.Modules.Identity.Entities.Tenants>().WithMany().HasForeignKey(e => e.TenantId).OnDelete(DeleteBehavior.Restrict);
+            });
+
             modelBuilder.Entity<Motorix.Modules.Finance.Entities.Currencies>(entity =>
             {
                 entity.ToTable("Currencies");

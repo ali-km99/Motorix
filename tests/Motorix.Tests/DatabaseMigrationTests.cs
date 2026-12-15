@@ -16,7 +16,7 @@ namespace Motorix.Tests;
 public class DatabaseMigrationTests
 {
     [Fact]
-    public async Task Migrate_OnEmptyDatabase_Creates55Tables_Seeds_AndProvisions()
+    public async Task Migrate_OnEmptyDatabase_Creates56Tables_Seeds_AndProvisions()
     {
         var baseConn = Environment.GetEnvironmentVariable("MOTORIX_TEST_SQLSERVER");
         if (string.IsNullOrWhiteSpace(baseConn))
@@ -49,7 +49,7 @@ public class DatabaseMigrationTests
         var tableCount = await db.Database
             .SqlQueryRaw<int>("SELECT COUNT(*) AS Value FROM sys.tables WHERE is_ms_shipped = 0 AND name <> '__EFMigrationsHistory'")
             .SingleAsync();
-        Assert.Equal(55, tableCount);
+        Assert.Equal(56, tableCount);
 
         await DatabaseSeeder.SeedGlobalAsync(db);
         Assert.Equal(9, await db.Set<Currencies>().CountAsync());
