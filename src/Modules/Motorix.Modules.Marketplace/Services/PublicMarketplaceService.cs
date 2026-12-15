@@ -33,6 +33,14 @@ public sealed class PublicMarketplaceService(
                 .ToList();
         }
 
+        if (!string.IsNullOrWhiteSpace(filter.Showroom))
+        {
+            var slug = filter.Showroom.Trim();
+            items = items
+                .Where(i => string.Equals(i.ShowroomSlug, slug, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+        }
+
         var sorted = Sort(items, sort);
         return Page(sorted, page, pageSize);
     }
