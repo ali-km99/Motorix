@@ -34,9 +34,10 @@ public static class ModuleExtensions
         services.AddScoped<ICarCostService, CarCostService>();
         services.AddScoped<IMaintenanceCenterService, MaintenanceCenterService>();
         services.AddScoped<IMaintenanceOrderService, MaintenanceOrderService>();
+        services.AddScoped<IExpenseService, ExpenseService>();
         return services;
     }
 
     public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app) =>
-        app.MapTreasuryEndpoints().MapFinanceDocumentEndpoints().MapPeriodEndpoints().MapExchangeEndpoints().MapPurchasesEndpoints().MapCostsEndpoints().MapMaintenanceEndpoints();
+        app.MapTreasuryEndpoints().MapFinanceDocumentEndpoints().MapPeriodEndpoints().MapExchangeEndpoints().MapPurchasesEndpoints().MapCostsEndpoints().MapMaintenanceEndpoints().MapExpenseEndpoints();
 }
