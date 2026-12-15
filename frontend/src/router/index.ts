@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '../core/auth/store';
 
 const MainLayout = () => import('../layouts/MainLayout.vue');
+const PublicLayout = () => import('../layouts/PublicLayout.vue');
 
 /** حارس المسارات: المصادقة + الصلاحية (المالك يتجاوز — كما في الباك). */
 function guard(permission?: string) {
@@ -20,8 +21,44 @@ function guard(permission?: string) {
   };
 }
 
+/** حارس بالأدوار (مثل طلب التوثيق — Owner فقط كما في الباك). */
+function roleGuard(...roles: string[]) {
+  return async () => {
+    const auth = useAuthStore();
+    if (!auth.isAuthenticated) {
+      const restored = await auth.restore();
+      if (!restored) {
+        return { name: 'login' };
+      }
+    }
+    if (auth.me && !roles.includes(auth.me.role)) {
+      return { name: 'dashboard' };
+    }
+    return true;
+  };
+}
+
 const routes: RouteRecordRaw[] = [
+  // ===== السوق العام (بلا مصادقة) =====
+  {
+    path: '/market',
+    component: PublicLayout,
+    children: [
+      { path: '', name: 'market-home', component: () => import('../features/marketplace/MarketplaceHome.vue') },
+      { path: 'cars/:slug', name: 'car-public', component: () => import('../features/marketplace/CarPublicPage.vue') },
+      { path: 'showrooms', name: 'showrooms-directory', component: () => import('../features/marketplace/ShowroomsDirectory.vue') },
+      { path: 'showrooms/:slug', name: 'showroom-public', component: () => import('../features/marketplace/ShowroomPublicPage.vue') },
+    ],
+  },
+  {
+    path: '/share/:token',
+    name: 'share-page',
+    component: () => import('../features/marketplace/SharePage.vue'),
+  },
+
   { path: '/login', name: 'login', component: () => import('../features/auth/LoginPage.vue') },
+
+  // ===== لوحة المعرض (مصادقة) =====
   {
     path: '/',
     component: MainLayout,
@@ -65,9 +102,14 @@ const routes: RouteRecordRaw[] = [
       { path: 'reports/fx', name: 'fx-report', component: () => import('../features/reports/FxReportPage.vue'), beforeEnter: guard('AccountingView') },
       { path: 'reports/documents', name: 'documents-ledger', component: () => import('../features/reports/DocumentsLedgerPage.vue'), beforeEnter: guard('AccountingView') },
       { path: 'reports/periods', name: 'periods', component: () => import('../features/reports/PeriodsPage.vue'), beforeEnter: guard('AccountingView') },
+
+      // ===== السوق (مشاركة/ثقة/تحليلات) =====
+      { path: 'sharing', name: 'sharing', component: () => import('../features/sharing/SharingPage.vue'), beforeEnter: guard('SharingManage') },
+      { path: 'market/analytics', name: 'market-analytics', component: () => import('../features/marketplace/MarketplaceAnalyticsPage.vue') },
+      { path: 'verification', name: 'verification', component: () => import('../features/verification/VerificationPage.vue'), beforeEnter: roleGuard('Owner') },
     ],
   },
-  { path: '/:pathMatch(.*)*', redirect: '/' },
+  { path: '/:pathMatch(.*)*', redirect: '/market' },
 ];
 
 export const router = createRouter({

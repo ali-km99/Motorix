@@ -90,11 +90,31 @@ const groups = computed<MenuGroup[]>(() => [
       { title: 'الفترات المحاسبية', icon: 'mdi-calendar-lock', to: '/reports/periods', permission: 'AccountingView' },
     ],
   },
+  {
+    title: 'السوق والثقة',
+    icon: 'mdi-storefront-outline',
+    items: [
+      { title: 'إدارة المشاركات', icon: 'mdi-share-variant-outline', to: '/sharing', permission: 'SharingManage' },
+      { title: 'تحليلات السوق', icon: 'mdi-chart-donut', to: '/market/analytics' },
+      { title: 'توثيق المعرض', icon: 'mdi-shield-check-outline', to: '/verification', permission: '__owner__' },
+    ],
+  },
 ]);
 
 const visibleGroups = computed(() =>
   groups.value
-    .map((group) => ({ ...group, items: group.items.filter((item) => !item.permission || auth.can(item.permission)) }))
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => {
+        if (!item.permission) {
+          return true;
+        }
+        if (item.permission === '__owner__') {
+          return auth.me?.role === 'Owner';
+        }
+        return auth.can(item.permission);
+      }),
+    }))
     .filter((group) => group.items.length > 0),
 );
 

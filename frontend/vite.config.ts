@@ -27,6 +27,8 @@ export default defineConfig({
     include: ['src/**/__tests__/**/*.spec.ts'],
   },
   build: {
+    // Vuetify معزول في حزمة خاصة — الحد مرفوع لأن حجمها الطبيعي فوق 500KB.
+    chunkSizeWarningLimit: 700,
     rollupOptions: {
       output: {
         // تقطيع Vuetify لوحده لتبقى الحزم الرئيسية صغيرة.

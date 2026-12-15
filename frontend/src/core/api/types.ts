@@ -664,3 +664,188 @@ export interface CreateCogsAdjustmentRequest {
   recognitionRate?: number | null;
   notes?: string | null;
 }
+
+// ===== السوق (Marketplace) — عقود عامة معقّمة =====
+export interface PublicCarItem {
+  slug: string;
+  brand: string;
+  model: string;
+  year: number;
+  exteriorColor: string | null;
+  sellingPrice: number | null;
+  listingCurrencyCode: string | null;
+  transmission: string | null;
+  fuelType: string | null;
+  bodyType: string | null;
+  mileage: number | null;
+  mileageUnit: string | null;
+  condition: string | null;
+  hasLicense: boolean;
+  hasInsurance: boolean;
+  hasCustomsClearance: boolean;
+  paymentMethod: string | null;
+  imageUrl: string | null;
+  publishedAt: string | null;
+  viewsCount: number;
+  tenantId: number;
+  showroomName: string | null;
+  showroomSlug: string | null;
+  showroomVerified: boolean;
+  showroomCity: string | null;
+}
+
+export interface PublicCarDetails {
+  car: PublicCarItem;
+  interiorColor: string | null;
+  numberOfSeats: number | null;
+  specs: string | null;
+  engineSize: number | null;
+  bodyCondition: string | null;
+  images: string[];
+  showroomPhone: string | null;
+  showroomEmail: string | null;
+  showroomLogoUrl: string | null;
+  showroomCoverUrl: string | null;
+  showroomWorkingHours: string | null;
+  showroomAddress: string | null;
+}
+
+export interface PublicShowroomItem {
+  tenantId: number;
+  slug: string;
+  name: string;
+  city: string | null;
+  logoUrl: string | null;
+  averageRating: number;
+  reviewCount: number;
+  verified: boolean;
+}
+
+export interface PublicShowroomDetails {
+  showroom: PublicShowroomItem;
+  coverUrl: string | null;
+  description: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  workingHours: string | null;
+  socialLinksJson: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export interface ReviewDto {
+  id: number;
+  rating: number;
+  comment: string | null;
+  dealerReply: string | null;
+  dealerRepliedAt: string | null;
+  createdAt: string;
+}
+
+export interface ShareDto {
+  id: number;
+  carId: number;
+  token: string;
+  path: string;
+  contactAddress: string | null;
+  expiresAt: string | null;
+  isActive: boolean;
+  viewsCount: number;
+  createdAt: string;
+}
+
+export interface SharePageDto {
+  sharePath: string;
+  contactAddress: string | null;
+  car: PublicCarDetails;
+}
+
+export interface ContactSubmission {
+  name: string;
+  phone: string;
+  message: string;
+  submittedAt: string;
+}
+
+export interface ReportDto {
+  id: number;
+  carId: number;
+  tenantId: number;
+  reason: number;
+  details: string | null;
+  reporterPhone: string | null;
+  reporterEmail: string | null;
+  status: number;
+  resolutionNotes: string | null;
+}
+
+export interface VerificationDocumentDto {
+  id: number;
+  documentType: string;
+  fileUrl: string;
+}
+
+export interface VerificationRequestDto {
+  id: number;
+  tenantId: number;
+  status: number;
+  notes: string | null;
+  rejectionReason: string | null;
+  submittedAt: string;
+  reviewedAt: string | null;
+  documents: VerificationDocumentDto[];
+}
+
+export interface MarketplaceStatsDto {
+  views: number;
+  contacts: number;
+  whatsappClicks: number;
+  shareViews: number;
+  reviewsCount: number;
+  averageRating: number;
+  reportsTotal: number;
+  reportsOpen: number;
+}
+
+// ===== طلبات السوق =====
+export interface CreateReviewRequest {
+  rating: number;
+  comment?: string | null;
+}
+
+export interface ReplyReviewRequest {
+  reply: string;
+}
+
+export interface CreateShareRequest {
+  contactAddress?: string | null;
+  expiresAt?: string | null;
+}
+
+export interface TrackEventRequest {
+  eventType: number;
+}
+
+export interface SubmitReportRequest {
+  reason: number;
+  details?: string | null;
+  reporterPhone?: string | null;
+  reporterEmail?: string | null;
+}
+
+export interface ContactSubmissionRequest {
+  name: string;
+  phone: string;
+  message: string;
+}
+
+export interface VerificationDocumentSpec {
+  documentType: string;
+  fileUrl: string;
+}
+
+export interface SubmitVerificationRequest {
+  notes?: string | null;
+  documents: VerificationDocumentSpec[];
+}
