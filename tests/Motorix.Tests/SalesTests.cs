@@ -55,6 +55,10 @@ public class SalesTests
         return car.Id;
     }
 
+    private static async Task<long> NewSupplierAsync(FinanceTestServices fx) =>
+        (await new SupplierService(fx.Db, new SystemClock(), fx.Tenant, new FakeCurrencyValidator())
+            .CreateAsync(new CreateSupplierRequest("Late Costs Co", "LY", "LYD", null, null, null, null))).Id;
+
     private static void AddPurchaseBase(FinanceTestServices fx, long carId, decimal functional)
     {
         var document = new FinancialDocuments
@@ -132,12 +136,13 @@ public class SalesTests
         var grossBefore = postedSale.GrossProfitSnapshot;
 
         // تكلفة تصل بعد البيع: تعديل COGS + مكوّن PostSale خارج LandedCost (SC-21)
+        var supplierId = await NewSupplierAsync(fx);
         var adjustment = await cogs.CreateAsync(new CreateCogsAdjustmentRequest(
             sale.DocumentId,
             "late shipping invoice",
             "https://files/invoice-77.pdf",
             "shipping invoice",
-            null,
+            supplierId,
             null,
             "LYD",
             800m,
@@ -192,7 +197,7 @@ public class SalesTests
 
         // بالشروط الستة: مقبول
         var ok = await cogs.CreateAsync(new CreateCogsAdjustmentRequest(
-            sale.DocumentId, "reason", "https://files/x.pdf", null, null, null, "LYD", 100m, null, null, null));
+            sale.DocumentId, "reason", "https://files/x.pdf", null, await NewSupplierAsync(fx), null, "LYD", 100m, null, null, null));
         Assert.Equal((int)DocumentStatus.Posted, ok.Status);
     }
 
@@ -360,7 +365,7 @@ public class SalesTests
         var sale = await sales.CreateAsync(new CreateSaleRequest(carA, 77, null, "LYD", 9500m, null, null, null, null, null));
         await sales.PostAsync(sale.DocumentId);
         await cogs.CreateAsync(new CreateCogsAdjustmentRequest(
-            sale.DocumentId, "late cost", "https://files/x.pdf", null, null, null, "LYD", 500m, null, null, null));
+            sale.DocumentId, "late cost", "https://files/x.pdf", null, await NewSupplierAsync(fx), null, "LYD", 500m, null, null, null));
 
         var report = await reports.ProfitAsync(DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1));
         Assert.Equal(9500m, report.Revenue);
