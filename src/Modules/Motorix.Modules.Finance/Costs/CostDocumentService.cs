@@ -70,7 +70,7 @@ public sealed class CostDocumentService : ICostDocumentService
             throw new AppValidationException("invalid treatment (0 expense / 1 capitalize)");
         }
 
-        if ((request.SupplierId.HasValue == request.CashboxId.HasValue))
+        if (request.SupplierId.HasValue == request.CashboxId.HasValue)
         {
             throw new AppValidationException("cost document requires exactly one of supplier (credit) or cashbox (immediate)");
         }
@@ -116,6 +116,7 @@ public sealed class CostDocumentService : ICostDocumentService
             TenantId = tenantId,
             CostType = request.CostType,
             Treatment = request.Treatment,
+            CashboxId = request.CashboxId,
         });
         await _db.SaveChangesAsync(cancellationToken);
         return await GetAsync(document.Id, cancellationToken);
@@ -546,7 +547,7 @@ public sealed class CostDocumentService : ICostDocumentService
     }
 
     private long RequireCashboxId(long documentId) =>
-        _db.Set<CashboxEntries>().Where(e => e.DocumentId == documentId).Select(e => e.CashboxId).FirstOrDefault();
+        _db.Set<CostDocumentDetails>().Where(d => d.CostDocumentId == documentId).Select(d => d.CashboxId).FirstOrDefault() ?? 0;
 
     private Entities.Suppliers RequireSupplier(long supplierId) =>
         _db.Set<Entities.Suppliers>().FirstOrDefault(s => s.Id == supplierId && s.IsActive)

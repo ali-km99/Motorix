@@ -15,4 +15,7 @@ public class CostDocumentDetails
 
     /// <summary>0 Expense, 1 Capitalize (الأنواع المؤهلة — OD؛ بعد البيع مصروف إلزامياً في الصيانة فقط).</summary>
     public int Treatment { get; set; }
+
+    /// <summary>الخزينة عند الدفع الفوري (NULL = آجل على مورد).</summary>
+    public long? CashboxId { get; set; }
 }
