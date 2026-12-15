@@ -1,8 +1,6 @@
-using Microsoft.EntityFrameworkCore;
 using Motorix.BuildingBlocks.Abstractions;
 using Motorix.BuildingBlocks.Catalog;
 using Motorix.BuildingBlocks.Text;
-using Motorix.Modules.Dealer.Entities;
 
 namespace Motorix.Modules.Dealer.Services;
 
@@ -12,11 +10,9 @@ namespace Motorix.Modules.Dealer.Services;
 /// </summary>
 public sealed class PublicCarCatalog(IAppDbContext db) : ICarReadModel
 {
-    public async Task<IReadOnlyList<PublicCarItem>> ListPublishedAsync(CarFilterSpec filter, CancellationToken ct)
+    public Task<IReadOnlyList<PublicCarItem>> ListPublishedAsync(CarFilterSpec filter, CancellationToken ct)
     {
-        var query = db.Set<Cars>()
-            .AsNoTracking()
-            .IgnoreQueryFilters()
+        var query = db.SetUnfiltered<Entities.Cars>()
             .Where(c => !c.IsDeleted && c.ListingStatus == 1);
 
         if (filter.YearFrom is not null)
@@ -39,34 +35,29 @@ public sealed class PublicCarCatalog(IAppDbContext db) : ICarReadModel
             query = query.Where(c => c.SellingPrice != null && c.SellingPrice <= filter.PriceTo);
         }
 
-        var rows = await query.ToListAsync(ct);
-        rows = FilterText(rows, filter);
-        return await MapAsync(rows, ct);
+        var rows = FilterText(query.ToList(), filter);
+        return Task.FromResult<IReadOnlyList<PublicCarItem>>(Map(rows));
     }
 
-    public async Task<PublicCarDetails?> GetPublishedBySlugAsync(string slug, CancellationToken ct)
+    public Task<PublicCarDetails?> GetPublishedBySlugAsync(string slug, CancellationToken ct)
     {
         var key = slug.Trim().ToLowerInvariant();
-        var car = await db.Set<Cars>()
-            .AsNoTracking()
-            .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(c => !c.IsDeleted && c.ListingStatus == 1 && c.Slug == key, ct);
+        var car = db.SetUnfiltered<Entities.Cars>()
+            .FirstOrDefault(c => !c.IsDeleted && c.ListingStatus == 1 && c.Slug == key);
         if (car is null)
         {
-            return null;
+            return Task.FromResult<PublicCarDetails?>(null);
         }
 
-        var images = await db.Set<CarImages>()
-            .AsNoTracking()
-            .IgnoreQueryFilters()
+        var images = db.SetUnfiltered<Entities.CarImages>()
             .Where(i => i.CarId == car.Id)
             .OrderByDescending(i => i.IsPrimary)
             .ThenBy(i => i.SortOrder)
             .ThenBy(i => i.Id)
             .Select(i => i.ImageUrl)
-            .ToListAsync(ct);
+            .ToList();
 
-        return new PublicCarDetails
+        return Task.FromResult<PublicCarDetails?>(new PublicCarDetails
         {
             Car = MapItem(car, images.FirstOrDefault()),
             InteriorColor = car.InteriorColor,
@@ -75,15 +66,14 @@ public sealed class PublicCarCatalog(IAppDbContext db) : ICarReadModel
             EngineSize = car.EngineSize,
             BodyCondition = car.BodyCondition,
             Images = images,
-        };
+        });
     }
 
     public async Task<bool> TryIncrementViewsAsync(string slug, CancellationToken ct)
     {
         var key = slug.Trim().ToLowerInvariant();
-        var car = await db.Set<Cars>()
-            .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(c => !c.IsDeleted && c.ListingStatus == 1 && c.Slug == key, ct);
+        var car = db.SetUnfiltered<Entities.Cars>()
+            .FirstOrDefault(c => !c.IsDeleted && c.ListingStatus == 1 && c.Slug == key);
         if (car is null)
         {
             return false;
@@ -95,7 +85,7 @@ public sealed class PublicCarCatalog(IAppDbContext db) : ICarReadModel
     }
 
     /// <summary>مرشحات نصية بعد التطبيع العربي (خارج شجرة الاستعلام).</summary>
-    private static List<Cars> FilterText(List<Cars> rows, CarFilterSpec filter)
+    private static List<Entities.Cars> FilterText(List<Entities.Cars> rows, CarFilterSpec filter)
     {
         var result = rows;
 
@@ -140,20 +130,18 @@ public sealed class PublicCarCatalog(IAppDbContext db) : ICarReadModel
         return result;
     }
 
-    private async Task<IReadOnlyList<PublicCarItem>> MapAsync(List<Cars> rows, CancellationToken ct)
+    private List<PublicCarItem> Map(List<Entities.Cars> rows)
     {
         var ids = rows.Select(c => c.Id).ToList();
         var primary = new Dictionary<long, string?>();
         if (ids.Count > 0)
         {
-            var images = await db.Set<CarImages>()
-                .AsNoTracking()
-                .IgnoreQueryFilters()
+            var images = db.SetUnfiltered<Entities.CarImages>()
                 .Where(i => ids.Contains(i.CarId))
                 .OrderByDescending(i => i.IsPrimary)
                 .ThenBy(i => i.SortOrder)
                 .ThenBy(i => i.Id)
-                .ToListAsync(ct);
+                .ToList();
             foreach (var image in images)
             {
                 primary.TryAdd(image.CarId, image.ImageUrl);
@@ -164,7 +152,7 @@ public sealed class PublicCarCatalog(IAppDbContext db) : ICarReadModel
     }
 
     /// <summary>التعقيم بالبناء: ينقل الحقول العامة فقط — لا Notes ولا VinNumber.</summary>
-    private static PublicCarItem MapItem(Cars car, string? imageUrl) => new()
+    private static PublicCarItem MapItem(Entities.Cars car, string? imageUrl) => new()
     {
         Slug = car.Slug,
         Brand = car.Brand,

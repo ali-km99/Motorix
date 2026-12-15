@@ -1,8 +1,6 @@
-using Microsoft.EntityFrameworkCore;
 using Motorix.BuildingBlocks.Abstractions;
 using Motorix.BuildingBlocks.Catalog;
 using Motorix.BuildingBlocks.Text;
-using Motorix.Modules.Identity.Entities;
 
 namespace Motorix.Modules.Identity.Services;
 
@@ -12,9 +10,9 @@ namespace Motorix.Modules.Identity.Services;
 /// </summary>
 public sealed class PublicShowroomDirectory(IAppDbContext db) : IShowroomReadModel
 {
-    public async Task<IReadOnlyList<PublicShowroomItem>> ListActiveAsync(ShowroomFilterSpec filter, CancellationToken ct)
+    public Task<IReadOnlyList<PublicShowroomItem>> ListActiveAsync(ShowroomFilterSpec filter, CancellationToken ct)
     {
-        var rows = await ActiveQuery().ToListAsync(ct);
+        var rows = ActiveQuery().ToList();
 
         if (!string.IsNullOrWhiteSpace(filter.City))
         {
@@ -37,40 +35,38 @@ public sealed class PublicShowroomDirectory(IAppDbContext db) : IShowroomReadMod
             rows = rows.Where(t => t.VerificationStatus != 2).ToList();
         }
 
-        return rows.Select(MapItem).ToList();
+        return Task.FromResult<IReadOnlyList<PublicShowroomItem>>(rows.Select(MapItem).ToList());
     }
 
-    public async Task<IReadOnlyList<PublicShowroomItem>> GetByIdsAsync(IReadOnlyCollection<long> tenantIds, CancellationToken ct)
+    public Task<IReadOnlyList<PublicShowroomItem>> GetByIdsAsync(IReadOnlyCollection<long> tenantIds, CancellationToken ct)
     {
         if (tenantIds.Count == 0)
         {
-            return [];
+            return Task.FromResult<IReadOnlyList<PublicShowroomItem>>([]);
         }
 
         var ids = tenantIds.ToList();
-        var rows = await ActiveQuery().Where(t => ids.Contains(t.Id)).ToListAsync(ct);
-        return rows.Select(MapItem).ToList();
+        var rows = ActiveQuery().Where(t => ids.Contains(t.Id)).ToList();
+        return Task.FromResult<IReadOnlyList<PublicShowroomItem>>(rows.Select(MapItem).ToList());
     }
 
-    public async Task<PublicShowroomDetails?> GetActiveBySlugAsync(string slug, CancellationToken ct)
+    public Task<PublicShowroomDetails?> GetActiveBySlugAsync(string slug, CancellationToken ct)
     {
         var key = slug.Trim().ToLowerInvariant();
-        var tenant = await ActiveQuery().FirstOrDefaultAsync(t => t.Slug == key, ct);
-        return tenant is null ? null : MapDetails(tenant);
+        var tenant = ActiveQuery().FirstOrDefault(t => t.Slug == key);
+        return Task.FromResult<PublicShowroomDetails?>(tenant is null ? null : MapDetails(tenant));
     }
 
-    public async Task<PublicShowroomDetails?> GetActiveByIdAsync(long tenantId, CancellationToken ct)
+    public Task<PublicShowroomDetails?> GetActiveByIdAsync(long tenantId, CancellationToken ct)
     {
-        var tenant = await ActiveQuery().FirstOrDefaultAsync(t => t.Id == tenantId, ct);
-        return tenant is null ? null : MapDetails(tenant);
+        var tenant = ActiveQuery().FirstOrDefault(t => t.Id == tenantId);
+        return Task.FromResult<PublicShowroomDetails?>(tenant is null ? null : MapDetails(tenant));
     }
 
-    private IQueryable<Tenants> ActiveQuery() => db.Set<Tenants>()
-        .AsNoTracking()
-        .IgnoreQueryFilters()
+    private IQueryable<Entities.Tenants> ActiveQuery() => db.SetUnfiltered<Entities.Tenants>()
         .Where(t => t.IsActive && t.Status == 1);
 
-    private static PublicShowroomItem MapItem(Tenants tenant) => new()
+    private static PublicShowroomItem MapItem(Entities.Tenants tenant) => new()
     {
         TenantId = tenant.Id,
         Slug = tenant.Slug,
@@ -82,7 +78,7 @@ public sealed class PublicShowroomDirectory(IAppDbContext db) : IShowroomReadMod
         Verified = tenant.VerificationStatus == 2,
     };
 
-    private static PublicShowroomDetails MapDetails(Tenants tenant) => new()
+    private static PublicShowroomDetails MapDetails(Entities.Tenants tenant) => new()
     {
         Showroom = MapItem(tenant),
         CoverUrl = tenant.CoverUrl,
