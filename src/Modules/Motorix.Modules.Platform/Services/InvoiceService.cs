@@ -13,7 +13,6 @@ namespace Motorix.Modules.Platform.Services;
 public sealed class InvoiceService(
     IAppDbContext db,
     IClock clock,
-    ITenantContext tenant,
     ICurrentUser currentUser,
     IEnumerable<IPaymentGatewayProvider> gateways,
     ISubscriptionService subscriptions) : IInvoiceService

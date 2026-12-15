@@ -52,7 +52,7 @@ public sealed class SubscriptionTests
         await Assert.ThrowsAsync<ConflictException>(() =>
             fx.Plans.CreatePlanAsync(new CreatePlanRequest("basic", "مكرر"), CancellationToken.None));
         await Assert.ThrowsAsync<ConflictException>(() =>
-            fx.Plans.CreateFeatureAsync(new CreateFeatureRequest("MaxCars", "مكرر", 1), CancellationToken.None));
+            fx.Plans.CreateFeatureAsync(new Motorix.Modules.Platform.Dtos.CreateFeatureRequest("MaxCars", "مكرر", 1), CancellationToken.None));
     }
 
     [Fact]
@@ -305,7 +305,6 @@ public sealed class SubscriptionTests
             Invoices = new InvoiceService(
                 Db,
                 clock,
-                tenantContext,
                 currentUser,
                 [new ManualPaymentGatewayProvider()],
                 Subscriptions);
