@@ -904,3 +904,39 @@
 ## انحرافات موثقة
 - غلاف الاستجابة الفعلي `{success,data,error,traceId}` مختلف عن صياغة docs/04 §4 القديمة (`{success,message,data}`) — **docs/10 الجديد هو المرجع** ويجب تحديث 04 لاحقاً عند مراجعتها.
 - لا `GET` لقائمة صور السيارة في العقد (إضافة/حذف/أساسي فقط) — موثّق في docs/10 §5.
+
+---
+
+# ملحق 17 — المرحلة 15: فرونت السوق (10 ديسمبر 2026)
+
+## نطاق التنفيذ
+واجهة **السوق العام** (بلا مصادقة) + **أدوات المشاركة والثقة** لصاحب المعرض — داخل تطبيق `frontend/` نفسه (PublicLayout + مجموعة جديدة في اللوحة).
+
+## الصفحات العامة (PublicLayout — RTL/Dark)
+| المسار | المحتوى | العقد |
+|--------|---------|-------|
+| `/market` | بحث + فلاتر (q/brand/model/yearFrom/To/priceFrom/To/city/fuel/transmission/bodyType + sort) + «سيارات مميزة» + ترقيم | `GET /marketplace/cars`, `GET /marketplace/featured` |
+| `/market/cars/{slug}` | معرض صور + مواصفات + بطاقة المعرض + **اتصال/واتساب/بريد** (تتبع أحداث) + **QR SVG** + **بلاغ** (rate-limited) | `GET /marketplace/cars/{slug}`, `POST /cars/{slug}/events`, `POST /cars/{slug}/reports`, `GET /marketplace/qr/cars/{slug}` |
+| `/market/showrooms` | دليل المعارض (city/verified/q) | `GET /marketplace/showrooms` |
+| `/market/showrooms/{slug}` | بيانات المعرض + **سياراته** + **المراجعات** (إضافة + رد) | `GET /marketplace/showrooms/{slug}`, `GET/POST .../reviews`, `POST /reviews/{id}/reply`, `GET /marketplace/cars?showroom=` |
+| `/share/{token}` | صفحة المشاركة + نموذج تواصل (rate-limited) | `GET /marketplace/shares/{token}`, `POST .../contact` |
+
+## أدوات المعرض (في لوحة التحكم)
+- **إدارة المشاركات** (`/sharing` — `SharingManage`): روابط خاصة لكل سيارة (جهة تواصل + انتهاء) + نسخ الرابط + **طلبات التواصل** + إيقاف (`DELETE /shares/{id}`).
+- **توثيق المعرض** (`/verification` — `Owner`): مستندات مؤيدة (نوع + رابط) + حالة الطلب (قيد المراجعة/مقبول/مرفوض بسبب) — `GET/POST /tenants/verification`.
+- **تحليلات السوق** (`/market/analytics`): بطاقات `MarketplaceStatsDto` (مشاهدات/اتصالات/واتساب/مشاركات/مراجعات/متوسط تقييم/بلاغات) — `GET /analytics/marketplace`.
+
+## إضافة باك (ضمن العقد — للشاشات)
+- **فلتر `showroom`** (سلاج) في `CarFilterSpec` + مسار `GET /marketplace/cars?showroom=` + التصفية في `PublicMarketplaceService.SearchAsync` (مقارنة السلاج case-insensitive) — لصفحة «سيارات المعرض». اختبار في `MarketplaceTests`.
+
+## مكوّنات مشتركة
+- `PublicCarCard` (بطاقة سيارة السوق) + `trackEvent.ts` (تسجيل الأحداث بلا تعطيل التجربة + **تطبيع أرقام واتساب** الدولي) + `PublicLayout` (شريط علوي + وضع فاتح/داكن).
+
+## الاختبارات والـ CI
+- **5 Vitest جديدة** (`trackEvent.spec.ts`: مسار الحدث + عدم الرمي عند الفشل + قيم الأحداث 0/1/2 + تطبيع واتساب) — الإجمالي **16** — كلها خضراء + `npm run build` (vue-tsc + vite) نظيف.
+- اختبار باك لفلتر المعرض ضمن `MarketplaceTests` — CI أخضر صفر ملاحظات.
+
+## ملاحظات
+- إضافة المراجعات تتطلب تسجيل الدخول (`.RequireAuthorization`) والرد للمالك/الموظف (`RequireRole("Owner","Staff")`) — كما في الباك.
+- البلاغات وطلبات التواصل محمية بـ Rate Limiting («reports»/«shares») — الرسائل الـ429 تُعرض عبر غلاف الخطأ الموحد.
+- منصات إدارة المنصة (موافقات التوثيق/معالجة البلاغات/الفوترة/لوحة P13) = **المرحلة 16**.
