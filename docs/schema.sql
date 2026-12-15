@@ -387,6 +387,7 @@ CREATE TABLE CostDocumentDetails (
     CostType INT NOT NULL,                      -- 0 Shipping, 1 Customs, 2 Clearance, 3 InternalTransport,
                                                 -- 4 PortFees, 5 Inspection, 6 Insurance, 7 PurchaseCommission, 8 Other
     Treatment INT NOT NULL DEFAULT 0,           -- 0 Expense, 1 Capitalize (07 §5.1 — رأسمالي/تشغيلي)
+    CashboxId BIGINT NULL,                      -- الخزينة عند الدفع الفوري (NULL = آجل)
     CONSTRAINT FK_CDD_Doc FOREIGN KEY (CostDocumentId) REFERENCES FinancialDocuments(Id),
     CONSTRAINT FK_CDD_Tenants FOREIGN KEY (TenantId) REFERENCES Tenants(Id)
 );
