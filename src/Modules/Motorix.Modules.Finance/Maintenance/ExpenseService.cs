@@ -103,7 +103,7 @@ public sealed class ExpenseService : IExpenseService
         }
         else
         {
-            _ = _db.Set<Cashboxes>().FirstOrDefault(c => c.Id == request.CashboxId!.Value)
+            _ = _db.Set<Entities.Cashboxes>().FirstOrDefault(c => c.Id == request.CashboxId!.Value)
                 ?? throw new NotFoundException("cashbox not found");
         }
 
@@ -179,7 +179,7 @@ public sealed class ExpenseService : IExpenseService
                 else
                 {
                     // فوري: خروج نقدي بقيمة MWA ± فرق محقق — لا يدخل تكلفة أي سيارة
-                    var box = _db.Set<Cashboxes>().FirstOrDefault(c => c.Id == details.CashboxId)
+                    var box = _db.Set<Entities.Cashboxes>().FirstOrDefault(c => c.Id == details.CashboxId)
                         ?? throw new NotFoundException("cashbox not found");
                     await using var boxLock = await _db.AcquireLockAsync("cashbox:" + box.Id, ct);
                     if (DerivedBalance(box.Id) < document.OriginalAmount)
@@ -287,7 +287,7 @@ public sealed class ExpenseService : IExpenseService
             FinancialPrecision.RoundAmount(document.FunctionalAmount - paid));
     }
 
-    private void AddOutEntry(Cashboxes box, FinancialDocuments document, DateTime occurredAt, string? notes)
+    private void AddOutEntry(Entities.Cashboxes box, FinancialDocuments document, DateTime occurredAt, string? notes)
     {
         var maxSequence = _db.Set<CashboxEntries>().Where(e => e.CashboxId == box.Id).Select(e => (long?)e.SequenceNo).Max() ?? 0;
         _db.Add(new CashboxEntries
