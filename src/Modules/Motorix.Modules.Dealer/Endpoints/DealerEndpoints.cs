@@ -1,11 +1,13 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Motorix.BuildingBlocks.Abstractions;
 using Motorix.BuildingBlocks.Api;
 using Motorix.BuildingBlocks.Auth;
 using Motorix.Modules.Dealer.Cars;
 using Motorix.Modules.Dealer.Customers;
 using Motorix.Modules.Dealer.Dtos;
+using Motorix.Modules.Dealer.Entities;
 
 namespace Motorix.Modules.Dealer.Endpoints;
 
@@ -19,6 +21,14 @@ public static class DealerEndpoints
         cars.MapGet(string.Empty, async (int? page, int? pageSize, string? search, int? listingStatus, ICarService service, HttpContext ctx, CancellationToken ct) =>
             Results.Ok(ApiResponse<PagedResult<CarDto>>.Ok(
                 await service.ListAsync(page ?? 1, pageSize ?? 20, search, listingStatus, ct), ctx.TraceIdentifier)))
+            .RequirePermission(PermissionCatalog.CarsView);
+
+        // حالات السيارات (مرجع عام — يُزرع في GlobalSeedData) لقوائم الاختيار في الفرونت.
+        cars.MapGet("statuses", (IAppDbContext db, HttpContext ctx) =>
+        {
+            var items = db.Set<CarStatuses>().OrderBy(s => s.Id).Select(s => new { s.Id, s.Name }).ToList();
+            return Results.Ok(ApiResponse<object>.Ok(items, ctx.TraceIdentifier));
+        })
             .RequirePermission(PermissionCatalog.CarsView);
 
         cars.MapGet("{id:long}", async (long id, ICarService service, HttpContext ctx, CancellationToken ct) =>

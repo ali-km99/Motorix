@@ -6,3 +6,8 @@ obj/
 artifacts/
 appsettings.*.local.json
 TestResults/
+
+# الفرونت (Vue)
+node_modules/
+frontend/dist/
+.vite/

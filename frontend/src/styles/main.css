@@ -1,0 +1,27 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* الهوية البصرية Motorix — Navy/Gold/Cairo/RTL/Dark (docs/04) */
+:root {
+  font-family: 'Cairo', sans-serif;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  font-family: 'Cairo', sans-serif;
+}
+
+.v-theme--motorixDark {
+  background-color: #0c1526;
+}
+
+.gold-text {
+  color: #c9a227;
+}
+
+.gold-border {
+  border-color: #c9a227;
+}
