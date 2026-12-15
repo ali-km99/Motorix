@@ -265,6 +265,7 @@ public sealed class SaleService : ISaleService
             async ct =>
             {
                 reversal = await _documents.ReverseAsync(documentId, reason, ct);
+
                 // صف التفاصيل يزول مع البيع المعاكس لإتاحة إعادة البيع (IX_SD_Car) —
                 // القيم التاريخية محفوظة في قيود البيع ومعاكسته (لا تعديل أبداً للقيم).
                 foreach (var detail in _db.Set<SaleDetails>().Where(s => s.SaleDocumentId == documentId).ToList())
