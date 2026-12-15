@@ -178,17 +178,17 @@ public class SalesTests
 
         // بدون سبب: مرفوض (OD-3-1)
         await Assert.ThrowsAsync<AppValidationException>(() => cogs.CreateAsync(new CreateCogsAdjustmentRequest(
-            sale.DocumentId, "", "https://files/x.pdf", null, null, null, "LYD", 100m, null, null, null)));
+            sale.DocumentId, string.Empty, "https://files/x.pdf", null, null, null, "LYD", 100m, null, null, null)));
 
         // بدون مرفق: مرفوض (OD-3-2)
         await Assert.ThrowsAsync<AppValidationException>(() => cogs.CreateAsync(new CreateCogsAdjustmentRequest(
-            sale.DocumentId, "reason", "", null, null, null, "LYD", 100m, null, null, null)));
+            sale.DocumentId, "reason", string.Empty, null, null, null, "LYD", 100m, null, null, null)));
 
         // بدون صلاحية CogsAdjust: مرفوض 403 (OD-3-3)
         var (_, _, unprivilegedCogs, _, _) = CreateServices(fx, new FakeCurrentUser(12345, permissions: new HashSet<string>()));
         var forbidden = await Assert.ThrowsAsync<ForbiddenException>(() => unprivilegedCogs.CreateAsync(new CreateCogsAdjustmentRequest(
             sale.DocumentId, "reason", "https://files/x.pdf", null, null, null, "LYD", 100m, null, null, null)));
-        Assert.Equal(Motorix.BuildingBlocks.Api.HttpStatus.Forbidden, forbidden.StatusCode);
+        Assert.Equal(HttpStatus.Forbidden, forbidden.StatusCode);
 
         // بالشروط الستة: مقبول
         var ok = await cogs.CreateAsync(new CreateCogsAdjustmentRequest(
