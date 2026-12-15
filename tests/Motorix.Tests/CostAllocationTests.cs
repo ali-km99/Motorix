@@ -397,11 +397,13 @@ public class CostAllocationTests
     public async Task CarCostReport_DualNumbers_WithFxBridge()
     {
         var fx = new FinanceTestServices();
-        var (costs, _, carCosts, _) = CreateServices(fx);
+        var (costs, _, carCosts, payments) = CreateServices(fx);
         var usd = await fx.CreateCashboxAsync("USD Safe", "USD");
         await FundAsync(fx, usd.Id, 200m, 4.6m);
         var carX = NewCar(fx, "kia-x");
-        AddPurchaseBase(fx, carX, 1000m);
+        var suppliers = new SupplierService(fx.Db, new SystemClock(), fx.Tenant, new FakeCurrencyValidator());
+        var supplier = await suppliers.CreateAsync(new CreateSupplierRequest("Parts Co", "LY", "LYD", null, null, null, null));
+        var purchaseDocId = AddPurchaseBase(fx, carX, 1000m, supplier.Id);
 
         // تكلفة فورية بسعر اعتراف 4.5 بينما MWA الخزينة 4.6 — فرق محقق 20
         var draft = await costs.CreateDraftAsync(new CreateCostDocumentRequest(
@@ -410,16 +412,31 @@ public class CostAllocationTests
             0, new[] { new CostAllocationSpec(carX, 200m, null, null, null) }));
         await costs.PostAsync(draft.DocumentId);
 
+        // سداد أساس الشراء بالكامل (نقدي مُستهلَك بقيمة MWA = 1,000)
+        var lyd = await fx.CreateCashboxAsync("Main Safe", "LYD");
+        await FundAsync(fx, lyd.Id, 2000m, 1m);
+        await payments.CreateAsync(new CreatePaymentRequest(
+            supplier.Id,
+            lyd.Id,
+            1000m,
+            new[] { new PaymentApplicationSpec(purchaseDocId, null, 1000m, 1000m, null) },
+            null,
+            "settle purchase"));
+
         var report = await carCosts.GetCostAsync(carX);
         Assert.Equal(1900m, report.LandedCost);
         Assert.Equal(20m, report.FxBridge);
         Assert.Equal(1920m, report.ActualCashCost);
+
+        // الهوية الحتمية (SC-47): الجسر = الفرق؛ ومكوّنا النقدية يجمعان إليها
+        Assert.Equal(report.ActualCashCost - report.LandedCost, report.FxBridge);
+        Assert.Equal(report.ActualCashCost, report.AllocatedCashCost + report.MwaConsumedCost);
         Assert.Equal(2, report.Components.Count);
         Assert.Contains(report.Components, c => c.ComponentClass == 0);
         Assert.Contains(report.Components, c => c.ComponentClass == 1);
     }
 
-    private static void AddPurchaseBase(FinanceTestServices fx, long carId, decimal functional)
+    private static long AddPurchaseBase(FinanceTestServices fx, long carId, decimal functional, long? supplierId = null)
     {
         var document = new FinancialDocuments
         {
@@ -432,6 +449,7 @@ public class CostAllocationTests
             OriginalAmount = functional,
             RecognitionRate = 1m,
             FunctionalAmount = functional,
+            SupplierId = supplierId,
             CreatedByUserId = 1,
             PostedAt = DateTime.UtcNow,
             PostedByUserId = 1,
@@ -451,5 +469,6 @@ public class CostAllocationTests
             RecognizedAt = DateTime.UtcNow,
         });
         fx.Db.SaveChanges();
+        return document.Id;
     }
 }
