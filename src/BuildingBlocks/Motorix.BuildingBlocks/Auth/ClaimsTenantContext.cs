@@ -16,8 +16,22 @@ public sealed class ClaimsTenantContext : ITenantContext
         _principal = principal;
     }
 
-    public long? TenantId =>
-        long.TryParse(_principal?.FindFirst("tenantId")?.Value, out var id) ? id : null;
+    /// <summary>
+    /// PlatformAdmin = بلا TenantId دائماً (docs/04 §3-4): فلاتر المستأجر مفتوحة لسطح المنصة،
+    /// ونقاط المعرض تُرجع 404 له (RequireTenant يرمي). حتى لو حمل التوكن ادعاء tenantId من الدخول.
+    /// </summary>
+    public long? TenantId
+    {
+        get
+        {
+            if (string.Equals(_principal?.FindFirst("role")?.Value, "PlatformAdmin", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            return long.TryParse(_principal?.FindFirst("tenantId")?.Value, out var id) ? id : null;
+        }
+    }
 
     public bool HasTenant => TenantId.HasValue;
 
