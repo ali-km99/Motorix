@@ -26,4 +26,7 @@ public sealed record CarFilterSpec
     public string? Transmission { get; init; }
 
     public string? BodyType { get; init; }
+
+    /// <summary>سلاج المعرض — لصفحة «سيارات المعرض» (المرحلة 15).</summary>
+    public string? Showroom { get; init; }
 }

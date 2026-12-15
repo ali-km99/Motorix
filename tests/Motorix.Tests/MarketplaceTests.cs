@@ -79,6 +79,10 @@ public sealed class MarketplaceTests
         // فلترة المدينة تخص مَعرض السيارة لا السيارة نفسها — وتُطبَّق بالتطبيع العربي
         var byCity = await service.SearchAsync(new CarFilterSpec { City = "بنغازي" }, null, 1, 10, CancellationToken.None);
         Assert.Equal("kia-2", Assert.Single(byCity.Items).Slug);
+
+        // فلتر سلاج المعرض — لصفحة «سيارات المعرض» (المرحلة 15)
+        var byShowroom = await service.SearchAsync(new CarFilterSpec { Showroom = "show-b" }, null, 1, 10, CancellationToken.None);
+        Assert.Equal("kia-2", Assert.Single(byShowroom.Items).Slug);
     }
 
     [Fact]
