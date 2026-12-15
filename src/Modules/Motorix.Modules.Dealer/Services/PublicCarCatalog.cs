@@ -84,6 +84,34 @@ public sealed class PublicCarCatalog(IAppDbContext db) : ICarReadModel
         return true;
     }
 
+    public Task<CarStateRef?> GetStateBySlugAsync(string slug, CancellationToken ct)
+    {
+        var key = slug.Trim().ToLowerInvariant();
+        var car = db.SetUnfiltered<Entities.Cars>().FirstOrDefault(c => !c.IsDeleted && c.Slug == key);
+        return Task.FromResult<CarStateRef?>(car is null ? null : MapState(car));
+    }
+
+    public Task<CarStateRef?> GetStateByIdAsync(long carId, CancellationToken ct)
+    {
+        var car = db.SetUnfiltered<Entities.Cars>().FirstOrDefault(c => !c.IsDeleted && c.Id == carId);
+        return Task.FromResult<CarStateRef?>(car is null ? null : MapState(car));
+    }
+
+    public async Task<bool> TrySetListingStatusAsync(long carId, int listingStatus, CancellationToken ct)
+    {
+        var car = db.SetUnfiltered<Entities.Cars>().FirstOrDefault(c => !c.IsDeleted && c.Id == carId);
+        if (car is null)
+        {
+            return false;
+        }
+
+        car.ListingStatus = listingStatus;
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    private static CarStateRef MapState(Entities.Cars car) => new(car.Id, car.TenantId, car.ListingStatus, car.IsDeleted, car.Slug);
+
     /// <summary>مرشحات نصية بعد التطبيع العربي (خارج شجرة الاستعلام).</summary>
     private static List<Entities.Cars> FilterText(List<Entities.Cars> rows, CarFilterSpec filter)
     {

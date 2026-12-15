@@ -40,6 +40,9 @@ builder.Services.AddIdentityModule(jwtOptions);
 builder.Services.AddDealerModule();
 builder.Services.AddFinanceModule();
 builder.Services.AddMarketplaceModule();
+builder.Services.AddSingleton(
+    new Motorix.Modules.Marketplace.MarketplacePublicOptions(
+        builder.Configuration["Marketplace:PublicBaseUrl"] ?? "http://localhost"));
 builder.Services.AddPlatformModule();
 
 // سياقات الهوية من ادعاءات JWT فقط — لا TenantId من العميل أبداً (01 §3.1)
@@ -110,6 +113,30 @@ builder.Services.AddRateLimiter(options =>
         {
             PermitLimit = 10,
             Window = TimeSpan.FromMinutes(5),
+            QueueLimit = 0,
+        });
+    });
+
+    // B7: مشاركة عامة 30/دقيقة لكل IP
+    options.AddPolicy("shares", httpContext =>
+    {
+        var partition = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(partition, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 30,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+        });
+    });
+
+    // B7: بلاغات/نماذج تواصل 10/10 دقائق لكل IP
+    options.AddPolicy("reports", httpContext =>
+    {
+        var partition = httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        return RateLimitPartition.GetFixedWindowLimiter(partition, _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = 10,
+            Window = TimeSpan.FromMinutes(10),
             QueueLimit = 0,
         });
     });
