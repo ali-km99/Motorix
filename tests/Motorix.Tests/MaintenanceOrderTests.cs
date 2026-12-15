@@ -235,7 +235,7 @@ public class MaintenanceOrderTests
             null,
             "full payment"));
         var conflict = await Assert.ThrowsAsync<AppException>(() => orders.ReverseAsync(second.DocumentId, "try"));
-        Assert.Equal(Motorix.BuildingBlocks.Api.HttpStatus.Conflict, conflict.StatusCode);
+        Assert.Equal(HttpStatus.Conflict, conflict.StatusCode);
     }
 
     [Fact]

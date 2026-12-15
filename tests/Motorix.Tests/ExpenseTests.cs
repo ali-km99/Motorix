@@ -83,6 +83,6 @@ public class ExpenseTests
         var (expenses, _) = CreateServices(fx);
         await expenses.CreateCategoryAsync(new CreateExpenseCategoryRequest("Fuel"));
         var conflict = await Assert.ThrowsAsync<AppException>(() => expenses.CreateCategoryAsync(new CreateExpenseCategoryRequest("Fuel")));
-        Assert.Equal(Motorix.BuildingBlocks.Api.HttpStatus.Conflict, conflict.StatusCode);
+        Assert.Equal(HttpStatus.Conflict, conflict.StatusCode);
     }
 }
