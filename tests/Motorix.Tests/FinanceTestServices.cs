@@ -31,6 +31,10 @@ public sealed class FinanceTestServices
         Db.Add(new ChartOfAccounts { TenantId = tenantId, Code = "2000", Name = "Suppliers", AccountType = 2, NormalSide = 1, IsSystem = true, IsActive = true });
         Db.Add(new ChartOfAccounts { TenantId = tenantId, Code = "6100", Name = "ExchangeCommissions", AccountType = 4, NormalSide = 0, IsSystem = true, IsActive = true });
         Db.Add(new ChartOfAccounts { TenantId = tenantId, Code = "6200", Name = "FxRealized", AccountType = 4, NormalSide = 0, IsSystem = true, IsActive = true });
+        Db.Add(new ChartOfAccounts { TenantId = tenantId, Code = "1300", Name = "Customers", AccountType = 1, NormalSide = 0, IsSystem = true, IsActive = true });
+        Db.Add(new ChartOfAccounts { TenantId = tenantId, Code = "4000", Name = "SalesRevenue", AccountType = 4, NormalSide = 1, IsSystem = true, IsActive = true });
+        Db.Add(new ChartOfAccounts { TenantId = tenantId, Code = "5000", Name = "Cogs", AccountType = 4, NormalSide = 0, IsSystem = true, IsActive = true });
+        Db.Add(new ChartOfAccounts { TenantId = tenantId, Code = "6300", Name = "FxUnrealized", AccountType = 4, NormalSide = 0, IsSystem = true, IsActive = true });
         Db.SaveChanges();
 
         var numbering = new DocumentNumberingService(Db);
