@@ -7,6 +7,7 @@ using Motorix.Modules.Finance.Dtos;
 using Motorix.Modules.Finance.Entities;
 using Motorix.Modules.Finance.Journals;
 using Motorix.Modules.Finance.Maintenance;
+using Motorix.Modules.Finance.Purchases;
 
 namespace Motorix.Tests;
 
