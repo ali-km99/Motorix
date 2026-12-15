@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Motorix.BuildingBlocks.Api;
 using Motorix.BuildingBlocks.Abstractions;
 using Motorix.BuildingBlocks.Auth;
@@ -20,6 +21,15 @@ public static class FinanceDocumentEndpoints
     public static IEndpointRouteBuilder MapFinanceDocumentEndpoints(this IEndpointRouteBuilder app)
     {
         var docs = app.MapGroup("/api/v1/finance/documents").RequireAuthorization();
+
+        // قوائم المستندات (إعادة صياغة العقد — OD-6/المرحلة 14): فلاتر نوع/حالة/تاريخ/بحث + ترقيم 1–50 (B13).
+        docs.MapGet(string.Empty, (int? docType, int? status, DateTime? from, DateTime? to, string? search, int? page, int? pageSize, IAppDbContext db, HttpContext ctx) =>
+        {
+            var currentUser = ctx.RequestServices.GetRequiredService<ICurrentUser>();
+            EndpointPermissionExtensions.EnsurePermission(currentUser, FinanceDocumentQuery.RequiredPermission(docType));
+            var result = FinanceDocumentQuery.List(db, docType, status, from, to, search, page ?? 1, pageSize ?? 20);
+            return Results.Ok(ApiResponse<PagedResult<DocumentDto>>.Ok(result, ctx.TraceIdentifier));
+        });
 
         docs.MapGet("{id:long}", (long id, IAppDbContext db, HttpContext ctx) =>
         {
