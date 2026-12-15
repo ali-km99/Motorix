@@ -395,6 +395,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
             modelBuilder.Entity<Motorix.Modules.Finance.Entities.ExpenseDetails>(entity =>
             {
                 entity.ToTable("ExpenseDetails");
+                entity.Property(e => e.CashboxId);
                 entity.HasKey(e => e.ExpenseDocumentId);
                 entity.Property(e => e.ExpenseDocumentId).ValueGeneratedNever().IsRequired();
                 entity.Property(e => e.TenantId).IsRequired();
@@ -694,6 +695,7 @@ public partial class MotorixDbContextModelSnapshot : ModelSnapshot
             modelBuilder.Entity<Motorix.Modules.Finance.Entities.MaintenanceCenters>(entity =>
             {
                 entity.ToTable("MaintenanceCenters");
+                entity.Property(e => e.SupplierId).IsRequired();
                 entity.HasKey(e => e.Id);
                 entity.Property(e => e.Id).ValueGeneratedOnAdd().UseIdentityColumn().IsRequired();
                 entity.Property(e => e.TenantId).IsRequired();
