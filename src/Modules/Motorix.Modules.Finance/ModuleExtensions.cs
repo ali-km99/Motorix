@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Motorix.Modules.Finance.Cashboxes;
 using Motorix.Modules.Finance.Costs;
 using Motorix.Modules.Finance.Maintenance;
+using Motorix.Modules.Finance.Reports;
+using Motorix.Modules.Finance.Sales;
 using Motorix.Modules.Finance.Documents;
 using Motorix.Modules.Finance.Endpoints;
 using Motorix.Modules.Finance.Exchanges;
@@ -35,9 +37,13 @@ public static class ModuleExtensions
         services.AddScoped<IMaintenanceCenterService, MaintenanceCenterService>();
         services.AddScoped<IMaintenanceOrderService, MaintenanceOrderService>();
         services.AddScoped<IExpenseService, ExpenseService>();
+        services.AddScoped<ISaleService, SaleService>();
+        services.AddScoped<ICustomerPaymentService, CustomerPaymentService>();
+        services.AddScoped<ICogsAdjustmentService, CogsAdjustmentService>();
+        services.AddScoped<IFinanceReportsService, FinanceReportsService>();
         return services;
     }
 
     public static IEndpointRouteBuilder MapFinanceEndpoints(this IEndpointRouteBuilder app) =>
-        app.MapTreasuryEndpoints().MapFinanceDocumentEndpoints().MapPeriodEndpoints().MapExchangeEndpoints().MapPurchasesEndpoints().MapCostsEndpoints().MapMaintenanceEndpoints().MapExpenseEndpoints();
+        app.MapTreasuryEndpoints().MapFinanceDocumentEndpoints().MapPeriodEndpoints().MapExchangeEndpoints().MapPurchasesEndpoints().MapCostsEndpoints().MapMaintenanceEndpoints().MapExpenseEndpoints().MapSalesEndpoints();
 }

@@ -157,6 +157,21 @@
 
 **ملاحظة صلاحيات (توثيق الانسياق):** docs/10 يسمّي صلاحية المصروفات `ExpensesManage` — ورمز المصفوفة المعتمدة (31 — docs/04) هو `ExpensesCreate/View/Edit`؛ استُخدمت الرموز المعتمدة دون توسيع المصفوفة. ملحق مخطط جزئي سابق (كان معدّاً ضمن العمل غير الموثق): `MaintenanceCenters.SupplierId` (ركيزة الالتزام) و`ExpenseDetails.CashboxId` (الدفع الفوري) — كلاهما موثق الآن في schema.sql.
 
+### 17. المبيعات وCOGS ⭐ (المرحلة 9)
+**الحالة:** ✅ منجزة — SC-21/45/46/47 + OD-3/OD-5 + snapshot لا يتحرك.
+
+| المكوّن | الوصف |
+|---|---|
+| `SaleService` | بيع سيارة واحدة — snapshot COGS/GrossProfit تاريخيان؛ فوري/آجل/أقساط (OD-5) |
+| `CustomerPaymentService` | تحصيلات (direction=in) بقيمة MWA ± فرق محقق — إسناد للبيع/القسط ≤ المستحق (SC-46) |
+| `CogsAdjustmentService` | بوابة OD-3 الستة (سبب+مرفق+CogsAdjust+فترة+snapshot ثابت+Audit Trail) — Dr COGS / Cr مورد أو نقد + مكوّن PostSale خارج LandedCost (SC-21/45) |
+| `CarCostService` (تحديث) | التكلفة النقدية الفعلية = التخصيصات بأسعار اللوتات + الاستهلاك غير المخصص بقيمة MWA؛ الجسر = الفرق (هوية حتمية — SC-47) |
+| `FinanceReportsService` | أرباح (خام + «ربح معدَّل» بسطور ما بعد البيع) + فروقات عملة |
+| `SalesEndpoints` | docs/10 §2.6 (SalesCreate/View + CogsAdjust + AccountingView) |
+| 6 اختبارات | snapshot لا يتحرك + بوابة OD-3 + SC-46 + SC-47 + التقرير + ترحيل البيع |
+
+**توثيق انسياق:** مسار التحصيل `/finance/collections` مستقل عن دفعات الموردين (docs/10 يسميه `POST /finance/payments direction=in`)؛ صلاحيات المصفوفة المعتمدة (31): `SalesCreate/View` (اسم «SalesManage» في docs/10 عام لها) + `CogsAdjust` (في المصفوفة صراحة). عكس البيع يزيل صف `SaleDetails` (قيد `IX_SD_Car` الفريد) لإتاحة إعادة البيع — القيم التاريخية محفوظة في القيود (لا تعديل أبداً للقيم).
+
 ## تأكيد التوافق بعد الدمج
 
 - ✅ لا تضارب: التكلفة المحاسبية (سعر المعاملة) ↔ النقدية الفعلية (اللوتات/التخصيصات) يتقاطعان عبر **جسر فروقات العملة** (07 §8.3 + SC-47).
