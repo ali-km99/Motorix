@@ -29,7 +29,7 @@ public sealed class DashboardService(
             .Select(g =>
             {
                 var plan = plans.First(p => p.Id == g.Key);
-                return new PlatformDashboardDto.PlanCount(plan.Code, plan.Name, g.Count());
+                return new PlanCountDto(plan.Code, plan.Name, g.Count());
             })
             .OrderBy(p => p.PlanCode)
             .ToList();

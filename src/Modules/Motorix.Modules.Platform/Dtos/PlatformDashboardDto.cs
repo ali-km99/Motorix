@@ -11,15 +11,11 @@ public sealed record PlatformDashboardDto(
     int ShowroomsVerified,
     int VerificationsPending,
     int ActiveSubscriptions,
-    IReadOnlyList<PlanCount> SubscriptionsByPlan,
+    IReadOnlyList<PlanCountDto> SubscriptionsByPlan,
     decimal RevenueTotal,
     int InvoicesUnpaidCount,
     decimal InvoicesUnpaidAmount,
     int ReportsTotal,
     int ReportsOpen,
     long PublishedCars,
-    MarketplaceStatsSnapshot Market)
-{
-    /// <summary>عدد الاشتراكات النشطة لكل خطة.</summary>
-    public sealed record PlanCount(string PlanCode, string PlanName, int Count);
-}
+    MarketplaceStatsSnapshot Market);
