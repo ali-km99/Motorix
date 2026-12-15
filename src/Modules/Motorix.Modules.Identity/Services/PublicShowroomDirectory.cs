@@ -63,6 +63,39 @@ public sealed class PublicShowroomDirectory(IAppDbContext db) : IShowroomReadMod
         return Task.FromResult<PublicShowroomDetails?>(tenant is null ? null : MapDetails(tenant));
     }
 
+    public Task<int?> GetVerificationStatusAsync(long tenantId, CancellationToken ct)
+    {
+        var tenant = db.SetUnfiltered<Entities.Tenants>().FirstOrDefault(t => t.Id == tenantId);
+        return Task.FromResult<int?>(tenant is null ? null : tenant.VerificationStatus);
+    }
+
+    public async Task<bool> SetVerificationStatusAsync(long tenantId, int verificationStatus, CancellationToken ct)
+    {
+        var tenant = db.SetUnfiltered<Entities.Tenants>().FirstOrDefault(t => t.Id == tenantId);
+        if (tenant is null)
+        {
+            return false;
+        }
+
+        tenant.VerificationStatus = verificationStatus;
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task<bool> SetRatingsAsync(long tenantId, decimal averageRating, int reviewCount, CancellationToken ct)
+    {
+        var tenant = db.SetUnfiltered<Entities.Tenants>().FirstOrDefault(t => t.Id == tenantId);
+        if (tenant is null)
+        {
+            return false;
+        }
+
+        tenant.AverageRating = averageRating;
+        tenant.ReviewCount = reviewCount;
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
     private IQueryable<Entities.Tenants> ActiveQuery() => db.SetUnfiltered<Entities.Tenants>()
         .Where(t => t.IsActive && t.Status == 1);
 

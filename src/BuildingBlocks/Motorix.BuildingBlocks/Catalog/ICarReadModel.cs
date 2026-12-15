@@ -17,4 +17,13 @@ public interface ICarReadModel
 
     /// <summary>يزيد عدّاد مشاهدات السوق — يعيد false إذا لم تكن السيارة منشورة.</summary>
     Task<bool> TryIncrementViewsAsync(string slug, CancellationToken ct);
+
+    /// <summary>حالة سيارة (أي حالة إدراج — للبلاغات/المشاركات) — null إذا غير موجودة أو محذوفة.</summary>
+    Task<CarStateRef?> GetStateBySlugAsync(string slug, CancellationToken ct);
+
+    /// <summary>حالة سيارة بالمعرّف (لإدارة المشاركات والتحقق من الملكية) — null إذا غير موجودة أو محذوفة.</summary>
+    Task<CarStateRef?> GetStateByIdAsync(long carId, CancellationToken ct);
+
+    /// <summary>تغيير حالة الإدراج (سحب إعلان بلاغ) — يعيد false إذا لم تكن السيارة موجودة.</summary>
+    Task<bool> TrySetListingStatusAsync(long carId, int listingStatus, CancellationToken ct);
 }

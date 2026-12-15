@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Motorix.BuildingBlocks.Api;
 using Motorix.BuildingBlocks.Catalog;
+using Motorix.BuildingBlocks.Sharing;
+using Motorix.Modules.Marketplace.Dtos;
 using Motorix.Modules.Marketplace.Services;
 
 namespace Motorix.Modules.Marketplace.Endpoints;
@@ -112,6 +114,68 @@ public static class MarketplaceEndpoints
                 : Results.Ok(ApiResponse<PublicShowroomDetails>.Ok(details, ctx.TraceIdentifier));
         });
 
+        // ── الثقة والتحليلات (المرحلة 11) ──
+
+        market.MapGet("showrooms/{slug}/reviews", async (string slug, int? page, int? pageSize, IReviewService service, HttpContext ctx, CancellationToken ct) =>
+            Results.Ok(ApiResponse<PagedResult<ReviewDto>>.Ok(
+                await service.ListAsync(slug, page ?? 1, pageSize ?? 20, ct),
+                ctx.TraceIdentifier)));
+
+        market.MapPost("showrooms/{slug}/reviews", async (string slug, CreateReviewRequest request, IReviewService service, HttpContext ctx, CancellationToken ct) =>
+            Results.Ok(ApiResponse<ReviewDto>.Ok(
+                await service.CreateAsync(slug, request, ct),
+                ctx.TraceIdentifier)))
+            .RequireAuthorization();
+
+        market.MapPost("reviews/{id:long}/reply", async (long id, ReplyReviewRequest request, IReviewService service, HttpContext ctx, CancellationToken ct) =>
+            Results.Ok(ApiResponse<ReviewDto>.Ok(
+                await service.ReplyAsync(id, request, ct),
+                ctx.TraceIdentifier)))
+            .RequireAuthorization()
+            .RequireRole("Owner", "Staff");
+
+        market.MapPost("cars/{slug}/events", async (string slug, TrackEventRequest request, IEventService service, HttpContext ctx, CancellationToken ct) =>
+        {
+            await service.TrackAsync(slug, request, ctx.Connection.RemoteIpAddress?.ToString(), ctx.Request.Headers.UserAgent.ToString(), ct);
+            return Results.Ok(ApiResponse<object>.Ok(new { recorded = true }, ctx.TraceIdentifier));
+        });
+
+        market.MapPost("cars/{slug}/reports", async (string slug, SubmitReportRequest request, IReportService service, HttpContext ctx, CancellationToken ct) =>
+            Results.Ok(ApiResponse<ReportDto>.Ok(
+                await service.SubmitAsync(slug, request, ct),
+                ctx.TraceIdentifier)))
+            .RequireRateLimiting("reports");
+
+        market.MapGet("shares/{token}", async (string token, IShareService service, HttpContext ctx, CancellationToken ct) =>
+            Results.Ok(ApiResponse<SharePageDto>.Ok(
+                await service.GetPageAsync(token, ctx.Connection.RemoteIpAddress?.ToString(), ctx.Request.Headers.UserAgent.ToString(), ct),
+                ctx.TraceIdentifier)))
+            .RequireRateLimiting("shares");
+
+        market.MapPost("shares/{token}/contact", async (string token, ContactSubmissionRequest request, IShareService service, HttpContext ctx, CancellationToken ct) =>
+        {
+            await service.SubmitContactAsync(token, request, ct);
+            return Results.Ok(ApiResponse<object>.Ok(new { received = true }, ctx.TraceIdentifier));
+        })
+            .RequireRateLimiting("reports");
+
+        market.MapGet("qr/cars/{slug}", (string slug, string? format, IQrCodeService qr, MarketplacePublicOptions options, HttpContext ctx) =>
+            QrResult(ShareLinks.Absolute(options.BaseUrl, ShareLinks.Car(slug)), format, qr, ctx));
+
+        market.MapGet("qr/showrooms/{slug}", (string slug, string? format, IQrCodeService qr, MarketplacePublicOptions options, HttpContext ctx) =>
+            QrResult(ShareLinks.Absolute(options.BaseUrl, ShareLinks.Showroom(slug)), format, qr, ctx));
+
         return app;
+    }
+
+    /// <summary>QR كـ SVG (افتراضي) أو PNG — المحتوى = الرابط الموحَّد (إصلاح B5).</summary>
+    private static IResult QrResult(string url, string? format, IQrCodeService qr, HttpContext ctx)
+    {
+        if (string.Equals(format, "png", StringComparison.OrdinalIgnoreCase))
+        {
+            return Results.File(qr.RenderPng(url), "image/png");
+        }
+
+        return Results.Text(qr.RenderSvg(url), "image/svg+xml");
     }
 }
