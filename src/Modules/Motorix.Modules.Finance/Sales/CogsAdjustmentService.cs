@@ -72,7 +72,7 @@ public sealed class CogsAdjustmentService : ICogsAdjustmentService
             throw new AppValidationException("supporting attachment is required (OD-3)");
         }
 
-        if ((request.SupplierId.HasValue == request.CashboxId.HasValue))
+        if (request.SupplierId.HasValue == request.CashboxId.HasValue)
         {
             throw new AppValidationException("adjustment requires exactly one of supplier (credit) or cashbox (immediate)");
         }

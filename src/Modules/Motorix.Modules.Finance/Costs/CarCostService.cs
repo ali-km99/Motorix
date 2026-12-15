@@ -4,6 +4,7 @@ using Motorix.BuildingBlocks.Exceptions;
 using Motorix.BuildingBlocks.Financial;
 using Motorix.Modules.Finance.Dtos;
 using Motorix.Modules.Finance.Entities;
+using Motorix.Modules.Finance.Journals;
 
 namespace Motorix.Modules.Finance.Costs;
 
@@ -63,7 +64,7 @@ public sealed class CarCostService : ICarCostService
                     .FirstOrDefault() ?? 0;
                 if (entry.Amount > 0 && cashLine > 0)
                 {
-                    consumedEvents.Add((entry.Currency, FinancialPrecision.RoundAmount(entry.Amount * carShare), FinancialPrecision.RoundAmount(cashLine * carShare)));
+                    consumedEvents.Add((document.CurrencyCode, FinancialPrecision.RoundAmount(entry.Amount * carShare), FinancialPrecision.RoundAmount(cashLine * carShare)));
                 }
             }
 

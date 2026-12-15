@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Motorix.BuildingBlocks.Api;
 using Motorix.BuildingBlocks.Auth;
+using Motorix.Modules.Finance.Costs;
 using Motorix.Modules.Finance.Documents;
 using Motorix.Modules.Finance.Dtos;
 using Motorix.Modules.Finance.Payments;
