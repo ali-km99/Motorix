@@ -18,20 +18,58 @@
 | [docs/05-fixes-vs-legacy.md](docs/05-fixes-vs-legacy.md) | إصلاحات النسخة القديمة (B1–B15 + GAPs) |
 | [docs/06-design-audit.md](docs/06-design-audit.md) | تدقيق التصميم السابق (Deliverable A) |
 | [docs/07-financial-architecture.md](docs/07-financial-architecture.md) | القرارات المالية: خزائن، صرافة، تقييم اللوتات، توزيع، تصحيح، محاسبة (Deliverable B) |
-| [docs/08-scenario-validation.md](docs/08-scenario-validation.md) | 42 سيناريو مالياً بالتحقق المحاسبي (Deliverable F) |
+| [docs/08-scenario-validation.md](docs/08-scenario-validation.md) | سيناريوهات التحقق المحاسبي 1–56 + سلسلة القبول الكاملة (Deliverable F) |
 | [docs/09-change-report.md](docs/09-change-report.md) | تقرير التغيير النهائي (Deliverable G) |
 | [docs/10-financial-api-contract.md](docs/10-financial-api-contract.md) | عقد API مالي مبدئي (OD-6) |
 | [docs/schema.sql](docs/schema.sql) | DDL مرجعي كامل (SQL Server — 55 جدولاً) |
 
-**الحالة:** التصميم مكتمل والقرارات كلها معتمدة (OD-1…OD-7 + P-1/P-2) — **المرحلة 0 (التأسيس) والمرحلة 1 (الهوية والعزل) منفّذتان**: الهوية JWT (Access 60د + Refresh 7أيام بتدوير) + OTP + BCrypt + مصفوفة صلاحيات معتمدة (30) + عزل صارم (TenantId من JWT فقط + Global Query Filters على 39 جدولاً) + تحديد معدل (B7)؛ وسابقاً المرحلة 0: حلول .NET 10 Modular Monolith، نموذج EF Core 10 (55 جدولاً من `docs/schema.sql` عبر توليد آلي)، Migration ابتدائي + Seed (02 §11)، اتفاقيات (غلاف API + أخطاء موحدة + ترقيم + تسجيل)، اختبارات XUnit + تحقق اتساق التصميم↔الكود، وCI أخضر ✅ (build + format + unit tests + سكربت ترحيل SQL + ترحيل كامل على SQL Server 2022 فارغ: 55 جدولاً + Seed).
+**الحالة:** التصميم مكتمل والقرارات كلها معتمدة (OD-1…OD-7 + P-1/P-2) — **المراحل 0–16 منفَّذة** (الهوية والعزل + الوحدة المالية كاملة + السوق والثقة + الاشتراكات ولوحة المنصة + فرونت Vue كامل RTL/Dark)، والمراحل 0–2 كلها: حلول .NET 10 Modular Monolith، نموذج EF Core 10 (55 جدولاً من `docs/schema.sql` عبر توليد آلي)، Migration ابتدائي + Seed (02 §11)، اتفاقيات (غلاف API + أخطاء موحدة + ترقيم + تسجيل)، اختبارات XUnit + تحقق اتساق التصميم↔الكود، وCI أخضر ✅ (build + format + unit tests + سكربت ترحيل SQL + ترحيل كامل على SQL Server 2022 فارغ: 55 جدولاً + Seed) + فحوصات الفرونت (Type check + Build + Vitest).
 
 ---
 
-## 🏗️ التقنيات (مقترح)
+## 🏗️ التقنيات
 
-- **باك:** ASP.NET Core 8 + EF Core 8 + SQL Server + JWT + FluentValidation + Swagger
+- **باك:** ASP.NET Core 10 + EF Core 10 + SQL Server + JWT + FluentValidation
 - **فرونت:** Vue 3 + TypeScript + Vuetify 3 + Tailwind + Pinia + Axios (RTL + Dark Mode)
-- **نشر:** فرونت على Vercel + API على مضيف .NET + SQL Server مدارة + Blob للصور
+- **نشر:** فرونت على Vercel + API على مضيف .NET (Docker) + SQL Server مدارة + Blob للصور
+
+---
+
+## 🖥️ تشغيل محلي (Quick Start)
+
+**المتطلبات:** [.NET SDK 10](https://dotnet.microsoft.com/download) · [Node.js 22+](https://nodejs.org) · [Docker](https://docker.com) · Git
+
+```bash
+# 1) قاعدة البيانات — SQL Server 2022 في حاوية (المنفذ 1433)
+docker compose up -d
+
+# 2) الباك — http://localhost:5080
+#    الترحيل والتهيئة تلقائية عند الإقلاع (AutoMigrate + Seed: العملات/دليل الحسابات/حالات السيارات)
+dotnet run --project src/Web/Motorix.Web
+
+# 3) الفرونت — http://localhost:5173 (في نافذة ثانية)
+cd frontend
+npm install
+npm run dev
+```
+
+الفرونت يحوّل `/api` تلقائياً إلى `http://localhost:5080` (غيّره بمتغير `VITE_API_PROXY` إن لزم).
+
+**أول تسجيل دخول — أنشئ معرضاً ومالكه أولاً:**
+
+```bash
+curl -X POST http://localhost:5080/api/v1/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"tenantName":"معرضي","tenantSlug":"my-showroom","functionalCurrencyCode":"LYD",
+       "ownerUsername":"owner","ownerEmail":"owner@example.com","password":"Passw0rd!23"}'
+```
+
+ثم سجّل الدخول من الواجهة: **السلاج** `my-showroom` + اسم المستخدم `owner` + كلمة المرور.
+
+**ملاحظات:**
+- كلمة السر الافتراضية لـ SQL موجودة في [`docker-compose.yml`](docker-compose.yml) وتتطابق مع سلسلة الاتصال في `src/Web/Motorix.Web/appsettings.json` — للإنتاج: غيّرها حتماً (وكذلك `Jwt:SecretKey`).
+- بدون Docker: ثبّت SQL Server محلياً وعدّل `ConnectionStrings:Motorix`.
+- اختبارات الباك: `dotnet test` · اختبارات الفرونت: `cd frontend && npm test`.
 
 ---
 
