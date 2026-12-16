@@ -1,0 +1,71 @@
+using System.Net;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Motorix.Tests;
+
+/// <summary>
+/// اختبار إقلاع الـHost الحقيقي (المرحلة 17 — التصليب): يبني مزود الخدمات تماماً كما في Program.cs
+/// (بيئة التطوير = تحقق كامل عند البناء) ويعالج كل خدمات Motorix.* من الحاوية —
+/// يمنع تكرار فجوات DI مثل IMemoryCache غير المسجَّل (خطأ ShareService الذي ظهر عند التشغيل المحلي).
+/// </summary>
+public class HostBootTests
+{
+    /// <summary>الإقلاع ينجح وكل خدمة Motorix قابلة للإنشاء — كل مُعاملات المنشئات مُركَّبة في الحاوية.</summary>
+    [Fact]
+    public void Host_boots_and_every_motorix_service_resolves()
+    {
+        using var factory = new MotorixWebFactory();
+        using var client = factory.CreateClient();
+        Assert.NotNull(client);
+
+        var failures = new List<string>();
+        using var scope = factory.Services.CreateScope();
+        foreach (var descriptor in factory.Services)
+        {
+            var type = descriptor.ServiceType;
+            if (type.IsGenericTypeDefinition || type.Namespace is null)
+            {
+                continue;
+            }
+
+            if (!type.Namespace.StartsWith("Motorix.", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            try
+            {
+                _ = scope.ServiceProvider.GetService(type);
+            }
+            catch (Exception ex)
+            {
+                failures.Add($"{type.FullName}: {ex.Message}");
+            }
+        }
+
+        Assert.Empty(failures);
+    }
+
+    /// <summary>مسار الصحة يستجيب 200 حتى دون قاعدة بيانات (Degraded) — خط الأنابيب سليم.</summary>
+    [Fact]
+    public async Task Health_returns_200_without_database()
+    {
+        using var factory = new MotorixWebFactory();
+        using var client = factory.CreateClient();
+        var response = await client.GetAsync("/health");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private sealed class MotorixWebFactory : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            // مطابق لبيئة dotnet run — ValidateOnBuild يكشف أي خدمة غير قابلة للإنشاء.
+            builder.UseEnvironment("Development");
+            // لا اتصال بقاعدة بيانات في اختبار الإقلاع.
+            builder.UseSetting("Database:AutoMigrate", "false");
+        }
+    }
+}
