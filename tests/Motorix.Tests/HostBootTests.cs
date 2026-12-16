@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -57,6 +58,19 @@ public class HostBootTests
         using var client = factory.CreateClient();
         var response = await client.GetAsync("/health");
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    /// <summary>جسم JSON تالف يرجع 400 VALIDATION_ERROR بالغلاف الموحد — وليس 500.</summary>
+    [Fact]
+    public async Task Malformed_json_body_returns_400_envelope()
+    {
+        using var factory = new MotorixWebFactory();
+        using var client = factory.CreateClient();
+        using var content = new StringContent("{ not json", Encoding.UTF8, "application/json");
+        var response = await client.PostAsync("/api/v1/auth/register", content);
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var body = await response.Content.ReadAsStringAsync();
+        Assert.Contains("VALIDATION_ERROR", body, StringComparison.Ordinal);
     }
 
     private sealed class MotorixWebFactory : WebApplicationFactory<Program>

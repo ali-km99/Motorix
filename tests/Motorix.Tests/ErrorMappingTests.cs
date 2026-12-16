@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Microsoft.AspNetCore.Http;
 using Motorix.BuildingBlocks.Api;
 using Motorix.BuildingBlocks.Exceptions;
 
@@ -37,5 +39,21 @@ public class ErrorMappingTests
         var (error, status) = ErrorMapper.Map(new ConflictException("dup", ErrorCodes.IdempotencyConflict));
         Assert.Equal(ErrorCodes.IdempotencyConflict, error.Code);
         Assert.Equal(409, status);
+    }
+
+    [Fact]
+    public void BadHttpRequest_MapsValidation400_NotInternal()
+    {
+        var (error, status) = ErrorMapper.Map(new BadHttpRequestException("malformed", 400));
+        Assert.Equal(ErrorCodes.ValidationError, error.Code);
+        Assert.Equal(400, status);
+    }
+
+    [Fact]
+    public void JsonException_MapsValidation400_NotInternal()
+    {
+        var (error, status) = ErrorMapper.Map(new JsonException("bad json"));
+        Assert.Equal(ErrorCodes.ValidationError, error.Code);
+        Assert.Equal(400, status);
     }
 }
