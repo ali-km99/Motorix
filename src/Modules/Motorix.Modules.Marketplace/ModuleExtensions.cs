@@ -11,6 +11,7 @@ public static class ModuleExtensions
 {
     public static IServiceCollection AddMarketplaceModule(this IServiceCollection services)
     {
+        services.AddMemoryCache(); // مطلوب لـ ShareService (ذاكرة المشاركة) — آمن مكرراً
         services.AddScoped<IPublicMarketplaceService, PublicMarketplaceService>();
         services.AddScoped<IReviewService, ReviewService>();
         services.AddScoped<IReportService, ReportService>();

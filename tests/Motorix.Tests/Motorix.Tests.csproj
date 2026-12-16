@@ -9,9 +9,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\BuildingBlocks\Motorix.BuildingBlocks\Motorix.BuildingBlocks.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Motorix.Infrastructure\Motorix.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Web\Motorix.Web\Motorix.Web.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit" />
