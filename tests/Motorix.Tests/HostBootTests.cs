@@ -19,10 +19,11 @@ public class HostBootTests
         using var factory = new MotorixWebFactory();
         using var client = factory.CreateClient();
         Assert.NotNull(client);
+        Assert.True(factory.ServiceDescriptors.Count > 20, "مجموعة التسجيلات الملتقطة يجب أن تحوي خدمات Program.cs");
 
         var failures = new List<string>();
         using var scope = factory.Services.CreateScope();
-        foreach (var descriptor in factory.Services)
+        foreach (var descriptor in factory.ServiceDescriptors)
         {
             var type = descriptor.ServiceType;
             if (type.IsGenericTypeDefinition || type.Namespace is null)
@@ -60,12 +61,14 @@ public class HostBootTests
 
     private sealed class MotorixWebFactory : WebApplicationFactory<Program>
     {
+        /// <summary>مجموعة تسجيلات الخدمات كما بناها Program.cs — لتفتيشها في الاختبار.</summary>
+        public IServiceCollection ServiceDescriptors { get; private set; } = new ServiceCollection();
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
-            // مطابق لبيئة dotnet run — ValidateOnBuild يكشف أي خدمة غير قابلة للإنشاء.
-            builder.UseEnvironment("Development");
-            // لا اتصال بقاعدة بيانات في اختبار الإقلاع.
-            builder.UseSetting("Database:AutoMigrate", "false");
+            builder.UseEnvironment("Development"); // مطابق لبيئة dotnet run — ValidateOnBuild يكشف الفجوات
+            builder.UseSetting("Database:AutoMigrate", "false"); // لا اتصال بقاعدة بيانات في اختبار الإقلاع
+            builder.ConfigureServices(services => ServiceDescriptors = services);
         }
     }
 }
